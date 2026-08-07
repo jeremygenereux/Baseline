@@ -4,7 +4,11 @@ import { useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
 import { saveIsometric, type SaveResult } from "@/app/saisir/actions";
-import { NumberField, Segmented, TextField, SubmitButton } from "@/components/ui/form-controls";
+import { GuidedTest } from "@/components/saisir/guided-test";
+import { VoltraBridge } from "@/components/saisir/voltra-bridge";
+import { NumberField, Segmented, TextField } from "@/components/ui/form-controls";
+import type { WizardStep } from "@/components/ui/wizard";
+import { protocolFor } from "@/lib/protocols";
 import { ResultBanner } from "@/components/ui/result-banner";
 import { isometricSchema } from "@/lib/schemas/entry";
 import {
@@ -68,6 +72,7 @@ export function IsometricForm({
     watch,
     reset,
     setError,
+    setValue,
     formState: { errors },
   } = useForm<FormValues>({
     defaultValues: {
@@ -180,8 +185,8 @@ export function IsometricForm({
 
   const relevantSetups = setups.filter((s) => s.testType === testType);
 
-  return (
-    <form onSubmit={onSubmit} className="space-y-5">
+  const montage = (
+    <>
       {block.blocked ? (
         <div className="rounded-lg border border-[var(--red)]/40 bg-[var(--red)]/10 px-4 py-3">
           <p className="text-xs text-[var(--red)]">
@@ -207,6 +212,23 @@ export function IsometricForm({
         type="datetime-local"
         error={errors.performedAt?.message}
         {...register("performedAt")}
+      />
+    </>
+  );
+
+  const mesures = (
+    <>
+      {/* Le pont d'abord : l'essai se rapatrie au lieu de se recopier. Les
+          champs restent éditables — la machine propose, l'humain confirme. */}
+      <VoltraBridge
+        onAttempt={(attempt) => {
+          setValue("peakForceN", String(attempt.peakForceN), { shouldValidate: true });
+          if (attempt.durationSec != null) {
+            setValue("testDurationS", String(attempt.durationSec));
+          }
+          // `datetime-local` s'arrête aux minutes.
+          setValue("performedAt", attempt.startedAt.slice(0, 16));
+        }}
       />
 
       <NumberField
@@ -241,7 +263,11 @@ export function IsometricForm({
         error={errors.rfd100ms?.message}
         {...register("rfd100ms")}
       />
+    </>
+  );
 
+  const contexte = (
+    <>
       <div className="grid grid-cols-2 gap-4">
         <NumberField
           label="Force relative"
@@ -277,14 +303,46 @@ export function IsometricForm({
         />
       </div>
 
-      <ResultBanner result={result} />
-
-      <SubmitButton pending={pending}>Enregistrer l&apos;essai</SubmitButton>
-
-      <p className="text-xs text-[var(--text-faint)]">
+      <p className="text-xs leading-relaxed text-[var(--text-faint)]">
         Il faut {THRESHOLDS.MIN_VALID_ATTEMPTS} essais valides par type et par côté pour que la
-        série compte. Les essais restent provisoires jusque-là.
+        série compte. Les essais restent provisoires jusque-là — après l&apos;enregistrement, le
+        numéro d&apos;essai s&apos;incrémente et tu peux enchaîner le suivant.
       </p>
-    </form>
+    </>
+  );
+
+  const inputSteps: WizardStep[] = [
+    {
+      id: "montage",
+      label: "Le montage",
+      hint: "Ce que tu vas tester, et avec quel réglage.",
+      content: montage,
+      validate: () => (values.performedAt ? null : "Il faut une date et une heure."),
+    },
+    {
+      id: "mesures",
+      label: "Ce qu'affiche le Voltra",
+      hint: "Recopie les valeurs de l'essai que tu viens de faire.",
+      content: mesures,
+      validate: () =>
+        toNumber(values.peakForceN) != null ? null : "Le pic de force est nécessaire.",
+    },
+    {
+      id: "contexte",
+      label: "Le contexte de l'essai",
+      content: contexte,
+    },
+  ];
+
+  return (
+    <GuidedTest
+      protocol={protocolFor("isometric")!}
+      inputSteps={inputSteps}
+      onSubmit={() => void onSubmit()}
+      submitLabel="Enregistrer l'essai"
+      pending={pending}
+      submitDisabled={toNumber(values.peakForceN) == null}
+      footer={<ResultBanner result={result} />}
+    />
   );
 }

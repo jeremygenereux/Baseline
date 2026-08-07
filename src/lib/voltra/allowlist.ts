@@ -17,17 +17,29 @@
 export const ALLOWED_SUBCOMMANDS = [
   "scan",
   "connect",
+  "reconnect",
   "status",
   "workout",
   "set-weight",
+  "set-mode",
   "load",
   "unload",
+  "finish-training",
 ] as const;
 
 export type AllowedSubcommand = (typeof ALLOWED_SUBCOMMANDS)[number];
 
 /** Sous-commandes de `voltra workout` que le MVP utilise. */
-export const ALLOWED_WORKOUT_ACTIONS = ["list", "aggregate-sets", "show"] as const;
+// `show` a été retiré : le CLI 0.2.10 ne la connaît pas, et une entrée morte
+// dans une liste blanche est une invitation à l'élargir sans réfléchir.
+export const ALLOWED_WORKOUT_ACTIONS = ["list", "aggregate-sets"] as const;
+
+/**
+ * L'app ne pilote que ce que ses tests guidés exigent. Le test isométrique a
+ * besoin du mode isométrique — aucun écran ne réclame les autres, donc ils ne
+ * passent pas, même si le CLI les connaît.
+ */
+export const ALLOWED_MODES = ["isometric"] as const;
 
 const MAX_ARGS = 12;
 const MAX_ARG_LENGTH = 64;
@@ -89,6 +101,30 @@ export function checkVoltraArgs(input: unknown): AllowlistResult {
     }
   }
 
+  if (subcommand === "set-mode") {
+    const mode = rest[0];
+    if (!mode || !(ALLOWED_MODES as readonly string[]).includes(mode)) {
+      return {
+        ok: false,
+        reason:
+          `Mode « ${mode ?? "(aucun)"} » non autorisé. ` +
+          `Permis : ${ALLOWED_MODES.join(", ")}.`,
+      };
+    }
+  }
+
+  // `load --force` contourne la vérification du câble au zéro — une barrière
+  // de sécurité PHYSIQUE du CLI. L'app ne la franchit jamais : si le câble
+  // n'est pas à zéro, on affiche le blocage et on s'arrête là.
+  if (subcommand === "load" && rest.includes("--force")) {
+    return {
+      ok: false,
+      reason:
+        "« load --force » contourne la vérification du câble au zéro. " +
+        "L'app ne contourne jamais une barrière de sécurité de l'appareil.",
+    };
+  }
+
   return { ok: true, args };
 }
 
@@ -96,6 +132,11 @@ export function checkVoltraArgs(input: unknown): AllowlistResult {
 export const VOLTRA_COMMANDS = {
   status: ["status", "--json"],
   scan: ["scan", "--json"],
+  reconnect: ["reconnect", "--json"],
+  setModeIsometric: ["set-mode", "isometric", "--json"],
+  load: ["load", "--json"],
+  unload: ["unload", "--json"],
+  finishTraining: ["finish-training", "--json"],
   workoutList: ["workout", "list", "--json", "--page-size", "20"],
   aggregateSets: (startIso: string, endIso: string) => [
     "workout",

@@ -165,55 +165,178 @@ export type Database = {
       }
       athlete_profile: {
         Row: {
+          activity_level: string | null
+          allergies: string | null
+          avatar_path: string | null
+          blood_type: string | null
+          conditions: string | null
           created_at: string | null
           dob: string
+          email: string | null
+          emergency_name: string | null
+          emergency_phone: string | null
           full_name: string
+          habitual_bedtime: string | null
           height_cm: number
           hr_max: number | null
           hr_max_is_default: boolean
           hr_rest_base: number | null
           id: string
+          notes: string | null
+          phone: string | null
+          sex: string | null
+          unit_distance: string
+          unit_energy: string
+          unit_height: string
+          unit_mass: string
+          unit_speed: string
+          unit_temp: string
+          unit_volume: string
+          updated_at: string | null
           vo2max_lab: number | null
           vo2max_lab_abs: number | null
           vo2max_lab_date: string | null
           vt1_hr: number | null
-          weight_target_max_kg: number | null
-          weight_target_min_kg: number | null
           z2_ceiling_hr: number | null
         }
         Insert: {
+          activity_level?: string | null
+          allergies?: string | null
+          avatar_path?: string | null
+          blood_type?: string | null
+          conditions?: string | null
           created_at?: string | null
           dob: string
+          email?: string | null
+          emergency_name?: string | null
+          emergency_phone?: string | null
           full_name: string
+          habitual_bedtime?: string | null
           height_cm: number
           hr_max?: number | null
           hr_max_is_default?: boolean
           hr_rest_base?: number | null
           id?: string
+          notes?: string | null
+          phone?: string | null
+          sex?: string | null
+          unit_distance?: string
+          unit_energy?: string
+          unit_height?: string
+          unit_mass?: string
+          unit_speed?: string
+          unit_temp?: string
+          unit_volume?: string
+          updated_at?: string | null
           vo2max_lab?: number | null
           vo2max_lab_abs?: number | null
           vo2max_lab_date?: string | null
           vt1_hr?: number | null
-          weight_target_max_kg?: number | null
-          weight_target_min_kg?: number | null
           z2_ceiling_hr?: number | null
         }
         Update: {
+          activity_level?: string | null
+          allergies?: string | null
+          avatar_path?: string | null
+          blood_type?: string | null
+          conditions?: string | null
           created_at?: string | null
           dob?: string
+          email?: string | null
+          emergency_name?: string | null
+          emergency_phone?: string | null
           full_name?: string
+          habitual_bedtime?: string | null
           height_cm?: number
           hr_max?: number | null
           hr_max_is_default?: boolean
           hr_rest_base?: number | null
           id?: string
+          notes?: string | null
+          phone?: string | null
+          sex?: string | null
+          unit_distance?: string
+          unit_energy?: string
+          unit_height?: string
+          unit_mass?: string
+          unit_speed?: string
+          unit_temp?: string
+          unit_volume?: string
+          updated_at?: string | null
           vo2max_lab?: number | null
           vo2max_lab_abs?: number | null
           vo2max_lab_date?: string | null
           vt1_hr?: number | null
-          weight_target_max_kg?: number | null
-          weight_target_min_kg?: number | null
           z2_ceiling_hr?: number | null
+        }
+        Relationships: []
+      }
+      bilan_run: {
+        Row: {
+          completed_on: string
+          created_at: string
+          id: string
+          period: string
+        }
+        Insert: {
+          completed_on: string
+          created_at?: string
+          id?: string
+          period: string
+        }
+        Update: {
+          completed_on?: string
+          created_at?: string
+          id?: string
+          period?: string
+        }
+        Relationships: []
+      }
+      body_mesh: {
+        Row: {
+          captured_on: string
+          created_at: string
+          depth_m: number | null
+          face_count: number | null
+          file_bytes: number | null
+          height_m: number | null
+          id: string
+          notes: string | null
+          original_name: string | null
+          source: string
+          storage_path: string
+          vertex_count: number | null
+          width_m: number | null
+        }
+        Insert: {
+          captured_on: string
+          created_at?: string
+          depth_m?: number | null
+          face_count?: number | null
+          file_bytes?: number | null
+          height_m?: number | null
+          id?: string
+          notes?: string | null
+          original_name?: string | null
+          source?: string
+          storage_path: string
+          vertex_count?: number | null
+          width_m?: number | null
+        }
+        Update: {
+          captured_on?: string
+          created_at?: string
+          depth_m?: number | null
+          face_count?: number | null
+          file_bytes?: number | null
+          height_m?: number | null
+          id?: string
+          notes?: string | null
+          original_name?: string | null
+          source?: string
+          storage_path?: string
+          vertex_count?: number | null
+          width_m?: number | null
         }
         Relationships: []
       }
@@ -344,6 +467,152 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      goal: {
+        Row: {
+          active: boolean
+          id: string
+          label: string
+          metric: string
+          notes: string | null
+          suggested_max: number | null
+          suggested_min: number | null
+          suggestion_basis: string | null
+          target_max: number | null
+          target_min: number | null
+          unit: string | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          id?: string
+          label: string
+          metric: string
+          notes?: string | null
+          suggested_max?: number | null
+          suggested_min?: number | null
+          suggestion_basis?: string | null
+          target_max?: number | null
+          target_min?: number | null
+          unit?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          label?: string
+          metric?: string
+          notes?: string | null
+          suggested_max?: number | null
+          suggested_min?: number | null
+          suggestion_basis?: string | null
+          target_max?: number | null
+          target_min?: number | null
+          unit?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      health_daily: {
+        Row: {
+          measured_on: string
+          metric: string
+          samples: number | null
+          sources: string[]
+          value: number
+        }
+        Insert: {
+          measured_on: string
+          metric: string
+          samples?: number | null
+          sources?: string[]
+          value: number
+        }
+        Update: {
+          measured_on?: string
+          metric?: string
+          samples?: number | null
+          sources?: string[]
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_daily_metric_fkey"
+            columns: ["metric"]
+            isOneToOne: false
+            referencedRelation: "health_metric"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      health_metric: {
+        Row: {
+          agg: string
+          category: string
+          decimals: number
+          key: string
+          label: string
+          note: string | null
+          unit: string
+        }
+        Insert: {
+          agg: string
+          category: string
+          decimals?: number
+          key: string
+          label: string
+          note?: string | null
+          unit?: string
+        }
+        Update: {
+          agg?: string
+          category?: string
+          decimals?: number
+          key?: string
+          label?: string
+          note?: string | null
+          unit?: string
+        }
+        Relationships: []
+      }
+      health_workout: {
+        Row: {
+          activity: string
+          avg_hr: number | null
+          distance_km: number | null
+          duration_min: number
+          ended_at: string
+          energy_kcal: number | null
+          id: string
+          max_hr: number | null
+          source: string | null
+          started_at: string
+        }
+        Insert: {
+          activity: string
+          avg_hr?: number | null
+          distance_km?: number | null
+          duration_min: number
+          ended_at: string
+          energy_kcal?: number | null
+          id?: string
+          max_hr?: number | null
+          source?: string | null
+          started_at: string
+        }
+        Update: {
+          activity?: string
+          avg_hr?: number | null
+          distance_km?: number | null
+          duration_min?: number
+          ended_at?: string
+          energy_kcal?: number | null
+          id?: string
+          max_hr?: number | null
+          source?: string | null
+          started_at?: string
+        }
+        Relationships: []
       }
       hockey_game: {
         Row: {
@@ -621,6 +890,102 @@ export type Database = {
         }
         Relationships: []
       }
+      immunization: {
+        Row: {
+          administered_on: string | null
+          antigen: string
+          antigen_label: string
+          created_at: string
+          dose_ml: number | null
+          dose_no: number | null
+          id: string
+          kind: string
+          lot: string | null
+          notes: string | null
+          product: string | null
+          provider: string | null
+          route: string | null
+          site: string | null
+          uncertain: boolean
+        }
+        Insert: {
+          administered_on?: string | null
+          antigen: string
+          antigen_label: string
+          created_at?: string
+          dose_ml?: number | null
+          dose_no?: number | null
+          id?: string
+          kind?: string
+          lot?: string | null
+          notes?: string | null
+          product?: string | null
+          provider?: string | null
+          route?: string | null
+          site?: string | null
+          uncertain?: boolean
+        }
+        Update: {
+          administered_on?: string | null
+          antigen?: string
+          antigen_label?: string
+          created_at?: string
+          dose_ml?: number | null
+          dose_no?: number | null
+          id?: string
+          kind?: string
+          lot?: string | null
+          notes?: string | null
+          product?: string | null
+          provider?: string | null
+          route?: string | null
+          site?: string | null
+          uncertain?: boolean
+        }
+        Relationships: []
+      }
+      import_batch: {
+        Row: {
+          days_written: number
+          export_date: string | null
+          first_day: string | null
+          id: string
+          imported_at: string
+          last_day: string | null
+          notes: string | null
+          provider: string
+          records_seen: number
+          skipped: Json
+          unmapped: Json
+        }
+        Insert: {
+          days_written?: number
+          export_date?: string | null
+          first_day?: string | null
+          id?: string
+          imported_at?: string
+          last_day?: string | null
+          notes?: string | null
+          provider: string
+          records_seen?: number
+          skipped?: Json
+          unmapped?: Json
+        }
+        Update: {
+          days_written?: number
+          export_date?: string | null
+          first_day?: string | null
+          id?: string
+          imported_at?: string
+          last_day?: string | null
+          notes?: string | null
+          provider?: string
+          records_seen?: number
+          skipped?: Json
+          unmapped?: Json
+        }
+        Relationships: []
+      }
       isometric_test: {
         Row: {
           attempt_no: number
@@ -713,10 +1078,112 @@ export type Database = {
         }
         Relationships: []
       }
+      lab_panel: {
+        Row: {
+          aerobic_test_id: string | null
+          created_at: string
+          drawn_on: string
+          fasting: boolean | null
+          id: string
+          kind: string
+          lab: string | null
+          notes: string | null
+          ordered_by: string | null
+          original_name: string | null
+          performed_by: string | null
+          protocol: string | null
+          storage_path: string | null
+        }
+        Insert: {
+          aerobic_test_id?: string | null
+          created_at?: string
+          drawn_on: string
+          fasting?: boolean | null
+          id?: string
+          kind?: string
+          lab?: string | null
+          notes?: string | null
+          ordered_by?: string | null
+          original_name?: string | null
+          performed_by?: string | null
+          protocol?: string | null
+          storage_path?: string | null
+        }
+        Update: {
+          aerobic_test_id?: string | null
+          created_at?: string
+          drawn_on?: string
+          fasting?: boolean | null
+          id?: string
+          kind?: string
+          lab?: string | null
+          notes?: string | null
+          ordered_by?: string | null
+          original_name?: string | null
+          performed_by?: string | null
+          protocol?: string | null
+          storage_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lab_panel_aerobic_test_id_fkey"
+            columns: ["aerobic_test_id"]
+            isOneToOne: false
+            referencedRelation: "aerobic_test"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marker: {
+        Row: {
+          category: string
+          code: string
+          description: string | null
+          direction: string
+          label: string
+          optimal_high: number | null
+          optimal_low: number | null
+          panel_kind: string
+          ref_high: number | null
+          ref_low: number | null
+          sort_order: number
+          unit: string | null
+        }
+        Insert: {
+          category: string
+          code: string
+          description?: string | null
+          direction?: string
+          label: string
+          optimal_high?: number | null
+          optimal_low?: number | null
+          panel_kind?: string
+          ref_high?: number | null
+          ref_low?: number | null
+          sort_order?: number
+          unit?: string | null
+        }
+        Update: {
+          category?: string
+          code?: string
+          description?: string | null
+          direction?: string
+          label?: string
+          optimal_high?: number | null
+          optimal_low?: number | null
+          panel_kind?: string
+          ref_high?: number | null
+          ref_low?: number | null
+          sort_order?: number
+          unit?: string | null
+        }
+        Relationships: []
+      }
       nutrition_daily: {
         Row: {
           carbs_g: number | null
           fat_g: number | null
+          imported_fields: string[]
           kcal: number | null
           measured_on: string
           protein_g: number | null
@@ -725,6 +1192,7 @@ export type Database = {
         Insert: {
           carbs_g?: number | null
           fat_g?: number | null
+          imported_fields?: string[]
           kcal?: number | null
           measured_on: string
           protein_g?: number | null
@@ -733,6 +1201,7 @@ export type Database = {
         Update: {
           carbs_g?: number | null
           fat_g?: number | null
+          imported_fields?: string[]
           kcal?: number | null
           measured_on?: string
           protein_g?: number | null
@@ -740,48 +1209,243 @@ export type Database = {
         }
         Relationships: []
       }
+      panel_result: {
+        Row: {
+          code: string
+          id: string
+          lab_flag: string | null
+          notes: string | null
+          panel_id: string
+          ref_high: number | null
+          ref_low: number | null
+          unit: string | null
+          value: number
+        }
+        Insert: {
+          code: string
+          id?: string
+          lab_flag?: string | null
+          notes?: string | null
+          panel_id: string
+          ref_high?: number | null
+          ref_low?: number | null
+          unit?: string | null
+          value: number
+        }
+        Update: {
+          code?: string
+          id?: string
+          lab_flag?: string | null
+          notes?: string | null
+          panel_id?: string
+          ref_high?: number | null
+          ref_low?: number | null
+          unit?: string | null
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "biomarker_result_code_fkey"
+            columns: ["code"]
+            isOneToOne: false
+            referencedRelation: "marker"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "biomarker_result_panel_id_fkey"
+            columns: ["panel_id"]
+            isOneToOne: false
+            referencedRelation: "lab_panel"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prescription: {
+        Row: {
+          category: string | null
+          created_at: string
+          drug: string
+          form: string | null
+          id: string
+          indication: string | null
+          notes: string | null
+          pharmacy: string | null
+          prescribed_on: string | null
+          prescriber: string | null
+          started_on: string | null
+          status: string
+          stopped_on: string | null
+          strength: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          drug: string
+          form?: string | null
+          id?: string
+          indication?: string | null
+          notes?: string | null
+          pharmacy?: string | null
+          prescribed_on?: string | null
+          prescriber?: string | null
+          started_on?: string | null
+          status?: string
+          stopped_on?: string | null
+          strength?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          drug?: string
+          form?: string | null
+          id?: string
+          indication?: string | null
+          notes?: string | null
+          pharmacy?: string | null
+          prescribed_on?: string | null
+          prescriber?: string | null
+          started_on?: string | null
+          status?: string
+          stopped_on?: string | null
+          strength?: string | null
+        }
+        Relationships: []
+      }
       recovery_log: {
         Row: {
+          created_at: string
           hypervolt: boolean | null
+          hypervolt_at: string | null
+          hypervolt_min: number | null
           mobility_min: number | null
+          notes: string | null
           pbm_at: string | null
+          pbm_distance_cm: number | null
           pbm_min: number | null
           pbm_target: string | null
           performed_on: string
           sauna_at: string | null
           sauna_min: number | null
+          sauna_rounds: number | null
           sauna_temp_c: number | null
           spa_at: string | null
           spa_min: number | null
           spa_temp_c: number | null
         }
         Insert: {
+          created_at?: string
           hypervolt?: boolean | null
+          hypervolt_at?: string | null
+          hypervolt_min?: number | null
           mobility_min?: number | null
+          notes?: string | null
           pbm_at?: string | null
+          pbm_distance_cm?: number | null
           pbm_min?: number | null
           pbm_target?: string | null
           performed_on: string
           sauna_at?: string | null
           sauna_min?: number | null
+          sauna_rounds?: number | null
           sauna_temp_c?: number | null
           spa_at?: string | null
           spa_min?: number | null
           spa_temp_c?: number | null
         }
         Update: {
+          created_at?: string
           hypervolt?: boolean | null
+          hypervolt_at?: string | null
+          hypervolt_min?: number | null
           mobility_min?: number | null
+          notes?: string | null
           pbm_at?: string | null
+          pbm_distance_cm?: number | null
           pbm_min?: number | null
           pbm_target?: string | null
           performed_on?: string
           sauna_at?: string | null
           sauna_min?: number | null
+          sauna_rounds?: number | null
           sauna_temp_c?: number | null
           spa_at?: string | null
           spa_min?: number | null
           spa_temp_c?: number | null
+        }
+        Relationships: []
+      }
+      recovery_preset: {
+        Row: {
+          active: boolean
+          distance_cm: number | null
+          duration_min: number | null
+          id: string
+          label: string
+          modality: string
+          target: string | null
+          temp_c: number | null
+        }
+        Insert: {
+          active?: boolean
+          distance_cm?: number | null
+          duration_min?: number | null
+          id?: string
+          label: string
+          modality: string
+          target?: string | null
+          temp_c?: number | null
+        }
+        Update: {
+          active?: boolean
+          distance_cm?: number | null
+          duration_min?: number | null
+          id?: string
+          label?: string
+          modality?: string
+          target?: string | null
+          temp_c?: number | null
+        }
+        Relationships: []
+      }
+      sleep_night: {
+        Row: {
+          awake_min: number
+          bedtime_hour: number | null
+          core_min: number
+          deep_min: number
+          in_bed_min: number
+          night_on: string
+          rem_min: number
+          segments: number
+          source: string | null
+          total_min: number
+          wake_hour: number | null
+        }
+        Insert: {
+          awake_min?: number
+          bedtime_hour?: number | null
+          core_min?: number
+          deep_min?: number
+          in_bed_min?: number
+          night_on: string
+          rem_min?: number
+          segments?: number
+          source?: string | null
+          total_min: number
+          wake_hour?: number | null
+        }
+        Update: {
+          awake_min?: number
+          bedtime_hour?: number | null
+          core_min?: number
+          deep_min?: number
+          in_bed_min?: number
+          night_on?: string
+          rem_min?: number
+          segments?: number
+          source?: string | null
+          total_min?: number
+          wake_hour?: number | null
         }
         Relationships: []
       }
@@ -902,13 +1566,19 @@ export type Database = {
           bp_systolic: number | null
           deep_sleep_min: number | null
           hrv_rmssd: number | null
+          hrv_sdnn: number | null
+          hydration_ml: number | null
           illness: boolean
+          imported_fields: string[]
           measured_on: string
           recovery_pct: number | null
+          rem_sleep_min: number | null
+          respiratory_rate: number | null
           rhr: number | null
           sleep_score: number | null
           sleep_total_min: number | null
           source: string | null
+          spo2_pct: number | null
           steps: number | null
         }
         Insert: {
@@ -916,13 +1586,19 @@ export type Database = {
           bp_systolic?: number | null
           deep_sleep_min?: number | null
           hrv_rmssd?: number | null
+          hrv_sdnn?: number | null
+          hydration_ml?: number | null
           illness?: boolean
+          imported_fields?: string[]
           measured_on: string
           recovery_pct?: number | null
+          rem_sleep_min?: number | null
+          respiratory_rate?: number | null
           rhr?: number | null
           sleep_score?: number | null
           sleep_total_min?: number | null
           source?: string | null
+          spo2_pct?: number | null
           steps?: number | null
         }
         Update: {
@@ -930,14 +1606,95 @@ export type Database = {
           bp_systolic?: number | null
           deep_sleep_min?: number | null
           hrv_rmssd?: number | null
+          hrv_sdnn?: number | null
+          hydration_ml?: number | null
           illness?: boolean
+          imported_fields?: string[]
           measured_on?: string
           recovery_pct?: number | null
+          rem_sleep_min?: number | null
+          respiratory_rate?: number | null
           rhr?: number | null
           sleep_score?: number | null
           sleep_total_min?: number | null
           source?: string | null
+          spo2_pct?: number | null
           steps?: number | null
+        }
+        Relationships: []
+      }
+      wellbeing_entry: {
+        Row: {
+          created_at: string
+          measured_on: string
+          notes: string | null
+          who5_q1: number
+          who5_q2: number
+          who5_q3: number
+          who5_q4: number
+          who5_q5: number
+          who5_score: number
+        }
+        Insert: {
+          created_at?: string
+          measured_on: string
+          notes?: string | null
+          who5_q1: number
+          who5_q2: number
+          who5_q3: number
+          who5_q4: number
+          who5_q5: number
+          who5_score: number
+        }
+        Update: {
+          created_at?: string
+          measured_on?: string
+          notes?: string | null
+          who5_q1?: number
+          who5_q2?: number
+          who5_q3?: number
+          who5_q4?: number
+          who5_q5?: number
+          who5_score?: number
+        }
+        Relationships: []
+      }
+      withings_connection: {
+        Row: {
+          access_token: string
+          connected_at: string
+          expires_at: string
+          id: number
+          last_measure_on: string | null
+          last_sync_at: string | null
+          refresh_token: string
+          scope: string | null
+          unknown_types: Json
+          withings_user: string
+        }
+        Insert: {
+          access_token: string
+          connected_at?: string
+          expires_at: string
+          id?: number
+          last_measure_on?: string | null
+          last_sync_at?: string | null
+          refresh_token: string
+          scope?: string | null
+          unknown_types?: Json
+          withings_user: string
+        }
+        Update: {
+          access_token?: string
+          connected_at?: string
+          expires_at?: string
+          id?: number
+          last_measure_on?: string | null
+          last_sync_at?: string | null
+          refresh_token?: string
+          scope?: string | null
+          unknown_types?: Json
+          withings_user?: string
         }
         Relationships: []
       }
@@ -1022,6 +1779,24 @@ export type Database = {
       }
     }
     Functions: {
+      apply_imported_nutrition: {
+        Args: { p_rows: Json }
+        Returns: {
+          skipped: number
+          written: number
+        }[]
+      }
+      apply_imported_vital: {
+        Args: { p_day: string; p_field: string; p_value: number }
+        Returns: boolean
+      }
+      apply_imported_vitals: {
+        Args: { p_rows: Json }
+        Returns: {
+          skipped: number
+          written: number
+        }[]
+      }
       array_max_numeric: { Args: { arr: number[] }; Returns: number }
     }
     Enums: {

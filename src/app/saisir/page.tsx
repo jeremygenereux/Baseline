@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Card } from "@/components/ui/card";
 import { ENTRY_FORMS, isEntryFormKey } from "@/lib/schemas/entry";
+import { monthlyProtocols } from "@/lib/protocols";
 import {
   loadAerobicContext,
   loadIsometricContext,
@@ -14,7 +15,11 @@ import type { IsoTestType } from "@/lib/types";
 import { IsometricForm } from "./forms/isometric-form";
 import { AerobicForm } from "./forms/aerobic-form";
 import { BodyScanForm, JumpForm } from "./forms/measure-forms";
+import { BloodPressureForm } from "@/app/saisir/forms/blood-pressure-form";
+import { WellbeingForm } from "@/app/saisir/forms/wellbeing-form";
 import { CircumferenceForm } from "./forms/circumference-form";
+import { RecoveryForm } from "./forms/recovery-form";
+import { BloodForm } from "./forms/blood-form";
 import { NutritionForm, SessionForm, VitalsForm } from "./forms/daily-forms";
 
 export const dynamic = "force-dynamic";
@@ -26,10 +31,13 @@ function today(): string {
 export default async function SaisirPage({
   searchParams,
 }: {
-  searchParams: Promise<{ f?: string }>;
+  searchParams: Promise<{ f?: string; bilan?: string }>;
 }) {
-  const { f } = await searchParams;
+  const { f, bilan } = await searchParams;
   const selected = isEntryFormKey(f) ? f : null;
+  // Le formulaire est le même, seul l'enchaînement change : venu du bilan, il
+  // sait d'où l'on vient et où aller ensuite.
+  const inBilan = bilan === "1";
   const day = today();
 
   if (!selected) {
@@ -65,21 +73,66 @@ export default async function SaisirPage({
           </div>
         ) : null}
 
-        <nav className="space-y-2">
-          {ENTRY_FORMS.map((form) => (
+        {/* Le bilan mensuel avant les tests isolés : c'est l'enchaînement qui
+            garantit l'ordre, et l'ordre fait partie du protocole. */}
+        <Link
+          href="/saisir/bilan"
+          className="card card--interactive mb-5 flex items-center justify-between px-5 py-4"
+          style={{ borderColor: "var(--primary-dim)" }}
+        >
+          <span>
+            <span className="text-sm">Bilan mensuel</span>
+            <span className="ml-3 text-xs text-[var(--text-faint)]">
+              Les quatre tests guidés, dans l&apos;ordre
+            </span>
+          </span>
+          <span className="font-data text-xs text-[var(--primary)]">→</span>
+        </Link>
+
+        <nav className="space-y-2" aria-label="Mesures à saisir">
+        {ENTRY_FORMS.filter((f) => f.group === "mesure").map((form) => (
+          <Link
+            key={form.key}
+            href={`/saisir?f=${form.key}`}
+            className="card card--interactive flex items-center justify-between px-5 py-4"
+          >
+            <span>
+              <span className="text-sm">{form.label}</span>
+              <span className="ml-3 text-xs text-[var(--text-faint)]">{form.hint}</span>
+            </span>
+            <span className="font-data text-xs text-[var(--text-faint)]">→</span>
+          </Link>
+        ))}
+      </nav>
+
+      {/* Ce que l'import couvre désormais. Ces formulaires écrivent dans les
+          tables de saisie, qui PRIMENT sur les données importées : ils servent à
+          contredire un appareil, pas à tenir un journal quotidien. */}
+      <details className="mt-6">
+        <summary className="cursor-pointer text-sm text-[var(--text-mute)]">
+          Corriger une valeur importée
+        </summary>
+        <p className="mt-2 text-xs leading-relaxed text-[var(--text-faint)]">
+          Apple Santé et Withings remplissent déjà ces mesures. Ce que tu saisis ici les
+          remplace — c&apos;est fait pour contredire un appareil qui se trompe, pas pour
+          doubler un journal que tu tiens déjà ailleurs.
+        </p>
+        <nav className="mt-3 space-y-2" aria-label="Corrections">
+          {ENTRY_FORMS.filter((f) => f.group === "correction").map((form) => (
             <Link
               key={form.key}
               href={`/saisir?f=${form.key}`}
-              className="card flex items-center justify-between px-5 py-4 transition-colors duration-[120ms] hover:bg-[var(--surface-hi)]"
+              className="card card--interactive flex items-center justify-between px-5 py-4"
             >
               <span>
-                <span className="block text-sm">{form.label}</span>
-                <span className="mt-0.5 block text-xs text-[var(--text-faint)]">{form.hint}</span>
+                <span className="text-sm">{form.label}</span>
+                <span className="ml-3 text-xs text-[var(--text-faint)]">{form.hint}</span>
               </span>
               <span className="font-data text-xs text-[var(--text-faint)]">→</span>
             </Link>
           ))}
         </nav>
+      </details>
       </main>
     );
   }
@@ -90,10 +143,10 @@ export default async function SaisirPage({
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:px-6">
       <header className="mb-6">
         <Link
-          href="/saisir"
+          href={inBilan ? "/saisir/bilan" : "/saisir"}
           className="font-data text-xs text-[var(--text-mute)] transition-colors duration-[120ms] hover:text-[var(--text)]"
         >
-          ← Saisie rapide
+          ← {inBilan ? "Bilan mensuel" : "Saisie rapide"}
         </Link>
         <h1 className="font-display mt-2 text-2xl tracking-tight">{meta.label}</h1>
       </header>
@@ -101,7 +154,26 @@ export default async function SaisirPage({
       <Card className="p-5">
         {await renderForm(selected, day)}
       </Card>
+
+      {/* Sautable : un bilan à moitié fait vaut mieux qu'un bilan reporté. */}
+      {inBilan ? <SkipLink current={selected} /> : null}
     </main>
+  );
+}
+
+function SkipLink({ current }: { current: string }) {
+  const order = monthlyProtocols().map((p) => p.key);
+  const next = order[order.indexOf(current) + 1] ?? null;
+
+  return (
+    <p className="mt-4 text-center">
+      <Link
+        href={next ? `/saisir?f=${next}&bilan=1` : "/saisir/bilan"}
+        className="font-data text-xs text-[var(--text-faint)] transition-colors duration-[120ms] hover:text-[var(--text)]"
+      >
+        {next ? "Passer ce test →" : "Terminer le bilan →"}
+      </Link>
+    </p>
   );
 }
 
@@ -139,6 +211,10 @@ async function renderForm(key: string, day: string) {
     }
     case "body-scan":
       return <BodyScanForm />;
+    case "blood-pressure":
+      return <BloodPressureForm />;
+    case "wellbeing":
+      return <WellbeingForm />;
     case "circumference":
       return <CircumferenceForm />;
     case "jump":
@@ -158,6 +234,61 @@ async function renderForm(key: string, day: string) {
     }
     case "session":
       return <SessionForm />;
+    case "recovery": {
+      const db = serverDb();
+      const [{ data: profile }, { data: sessions }] = await Promise.all([
+        db
+          .from("athlete_profile")
+          .select("habitual_bedtime")
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle(),
+        db
+          .from("training_session")
+          .select("performed_at, duration_min")
+          .eq("modality", "resistance")
+          .gte("performed_at", `${day}T00:00:00`)
+          .lte("performed_at", `${day}T23:59:59.999`)
+          .order("performed_at", { ascending: false })
+          .limit(1),
+      ]);
+
+      const last = sessions?.[0];
+      const lastResistanceEndAt = last
+        ? new Date(
+            Date.parse(last.performed_at) + (last.duration_min ?? 0) * 60_000,
+          ).toISOString()
+        : null;
+
+      return (
+        <RecoveryForm
+          lastResistanceEndAt={lastResistanceEndAt}
+          habitualBedtime={profile?.habitual_bedtime ?? null}
+        />
+      );
+    }
+    case "blood":
+    case "cpet": {
+      const panelKind = key === "cpet" ? "cpet" : "blood";
+      const { data } = await serverDb()
+        .from("marker")
+        .select("code, label, category, unit, ref_low, ref_high")
+        .eq("panel_kind", panelKind)
+        .order("sort_order", { ascending: true });
+      return (
+        <BloodForm
+          kind={panelKind}
+          catalog={(data ?? []).map((b) => ({
+            code: b.code,
+            label: b.label,
+            category: b.category,
+            unit: b.unit,
+            refLow: b.ref_low == null ? null : Number(b.ref_low),
+            refHigh: b.ref_high == null ? null : Number(b.ref_high),
+          }))}
+        />
+      );
+    }
     default:
       return null;
   }

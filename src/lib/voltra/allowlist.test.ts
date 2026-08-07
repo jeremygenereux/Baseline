@@ -20,20 +20,43 @@ describe("liste blanche du pont Voltra (§8)", () => {
     ).toBe(true);
   });
 
-  it("n'accepte que les sept sous-commandes de la spec", () => {
+  it("n'accepte que les sous-commandes déclarées — chaque ajout est un choix", () => {
     expect([...ALLOWED_SUBCOMMANDS]).toEqual([
       "scan",
       "connect",
+      "reconnect",
       "status",
       "workout",
       "set-weight",
+      "set-mode",
       "load",
       "unload",
+      "finish-training",
     ]);
     for (const sub of ALLOWED_SUBCOMMANDS) {
       if (sub === "workout") continue; // exige une action, testée à part
+      if (sub === "set-mode") continue; // exige un mode, testé à part
       expect(accepted([sub])).toBe(true);
     }
+  });
+
+  it("ne pilote que le mode isométrique — le seul qu'un test guidé exige", () => {
+    expect(accepted(["set-mode", "isometric", "--json"])).toBe(true);
+    expect(accepted(["set-mode", "weightTraining", "--json"])).toBe(false);
+    expect(accepted(["set-mode", "rowing"])).toBe(false);
+    expect(accepted(["set-mode"])).toBe(false);
+  });
+
+  it("refuse « load --force » : jamais de contournement d'une barrière physique", () => {
+    // --force applique la charge câble hors zéro. C'est un garde-fou de
+    // l'appareil, pas une préférence d'interface.
+    expect(accepted(["load", "--json"])).toBe(true);
+    expect(accepted(["load", "--force", "--json"])).toBe(false);
+    expect(accepted(["load", "--json", "--force"])).toBe(false);
+  });
+
+  it("a retiré « workout show » : le CLI 0.2.10 ne la connaît pas", () => {
+    expect(accepted(["workout", "show", "275562", "--json"])).toBe(false);
   });
 
   it("refuse toute sous-commande hors liste", () => {

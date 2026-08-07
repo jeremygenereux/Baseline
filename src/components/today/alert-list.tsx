@@ -1,11 +1,45 @@
 import type { Alert, Severity } from "@/lib/types";
 
-const MARK: Record<Severity, { glyph: string; color: string }> = {
-  red: { glyph: "🔴", color: "var(--red)" },
-  amber: { glyph: "🟠", color: "var(--amber)" },
-  info: { glyph: "ℹ️", color: "var(--text-mute)" },
-  positive: { glyph: "✅", color: "var(--primary)" },
+/**
+ * Pas d'emoji.
+ *
+ * Un emoji se rend avec la police système — il jure avec Archivo et Martian
+ * Mono, et son dessin change d'une plateforme à l'autre. Un trait dessiné en
+ * SVG tient la charte du §7.2, où c'est la couleur qui encode la gravité.
+ */
+const MARK: Record<Severity, { color: string; shape: "bar" | "ring" | "dot" | "check" }> = {
+  red: { color: "var(--red)", shape: "bar" },
+  amber: { color: "var(--amber)", shape: "bar" },
+  info: { color: "var(--text-mute)", shape: "ring" },
+  positive: { color: "var(--primary)", shape: "check" },
 };
+
+function Mark({ severity }: { severity: Severity }) {
+  const { color, shape } = MARK[severity];
+
+  return (
+    <svg viewBox="0 0 12 12" className="mt-1 h-3 w-3 shrink-0" aria-hidden focusable="false">
+      {shape === "bar" ? (
+        <rect x="4.5" y="0" width="3" height="12" rx="1.5" fill={color} />
+      ) : shape === "ring" ? (
+        <>
+          <circle cx="6" cy="6" r="5" fill="none" stroke={color} strokeWidth="1.5" />
+          <rect x="5.25" y="5" width="1.5" height="4" rx="0.75" fill={color} />
+          <rect x="5.25" y="2.5" width="1.5" height="1.5" rx="0.75" fill={color} />
+        </>
+      ) : (
+        <path
+          d="M2 6.4 L4.8 9.2 L10 3.4"
+          fill="none"
+          stroke={color}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  );
+}
 
 /** §6.1 — alertes actives, les plus graves d'abord. */
 export function AlertList({ alerts }: { alerts: Alert[] }) {
@@ -26,9 +60,7 @@ export function AlertList({ alerts }: { alerts: Alert[] }) {
             const mark = MARK[alert.severity];
             return (
               <li key={alert.ruleId} className="flex gap-3">
-                <span aria-hidden className="mt-0.5 shrink-0 text-xs">
-                  {mark.glyph}
-                </span>
+                <Mark severity={alert.severity} />
                 <div className="min-w-0">
                   <p className="text-sm" style={{ color: mark.color }}>
                     {alert.title}

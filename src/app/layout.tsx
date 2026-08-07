@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Archivo, Geist, Martian_Mono } from "next/font/google";
 import "./globals.css";
 import { CommandPalette } from "@/components/command-palette";
+import { SiteNav } from "@/components/site-nav";
+import { ProfileBadge } from "@/components/profile/profile-badge";
+import { UnitsProvider } from "@/components/units-provider";
+import { loadUnitPreferences } from "@/lib/data/profile";
 
 // §7.3 — trois polices, trois rôles.
 const archivo = Archivo({
@@ -26,58 +29,26 @@ export const metadata: Metadata = {
   description: "Dashboard de performance athlétique — instrument de mesure avec garde-fous.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Les préférences descendent depuis la racine : sans ça, choisir « livres »
+  // ne changeait ni l'affichage ni la saisie ailleurs que sur /profil.
+  const units = await loadUnitPreferences();
+
   return (
     <html
       lang="fr"
       className={`${archivo.variable} ${martianMono.variable} ${geistSans.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <header className="border-b border-[var(--border)]">
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-            <div className="flex items-baseline gap-5">
-              <Link href="/" className="font-display text-sm tracking-[0.18em]">
-                BASELINE
-              </Link>
-              <Link
-                href="/corps"
-                className="text-sm text-[var(--text-mute)] transition-colors duration-[120ms] hover:text-[var(--text)]"
-              >
-                Corps
-              </Link>
-              <Link
-                href="/force"
-                className="text-sm text-[var(--text-mute)] transition-colors duration-[120ms] hover:text-[var(--text)]"
-              >
-                Force
-              </Link>
-              <Link
-                href="/hockey"
-                className="text-sm text-[var(--text-mute)] transition-colors duration-[120ms] hover:text-[var(--text)]"
-              >
-                Hockey
-              </Link>
-              <Link
-                href="/aerobie"
-                className="text-sm text-[var(--text-mute)] transition-colors duration-[120ms] hover:text-[var(--text)]"
-              >
-                Aérobie
-              </Link>
-            </div>
-            <Link
-              href="/saisir"
-              className="font-data text-xs text-[var(--text-mute)] transition-colors duration-[120ms] hover:text-[var(--text)]"
-            >
-              Saisir ⌘K
-            </Link>
-          </div>
-        </header>
+        <UnitsProvider units={units}>
+        <SiteNav badge={<ProfileBadge />} />
         {children}
         <CommandPalette />
+        </UnitsProvider>
       </body>
     </html>
   );

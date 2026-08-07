@@ -22,10 +22,16 @@ import {
   isometricSchema,
   jumpSchema,
   nutritionSchema,
+  recoverySchema,
   sessionSchema,
   vitalsSchema,
+  bloodPressureSchema,
+  meanBloodPressure,
+  wellbeingSchema,
+  who5Score,
 } from "@/lib/schemas/entry";
 import type { IsometricTest } from "@/lib/types";
+import type { Database } from "@/lib/database.types";
 
 export interface SaveResult {
   ok: boolean;
@@ -274,24 +280,37 @@ export async function saveVitals(raw: unknown): Promise<SaveResult> {
   if (!parsed.success) return invalidInput(parsed.error);
   const i = parsed.data;
 
+  // N'écrire QUE les champs renseignés.
+  //
+  // Un `upsert` complet mettait à `null` tout ce que le formulaire laissait
+  // vide : ouvrir /saisir pour cocher « maladie » effaçait la FC de repos du
+  // jour. La règle « une saisie n'est jamais écrasée » valait dans un sens et
+  // était violée dans l'autre.
+  type VitalsInsert = Database["public"]["Tables"]["vitals_daily"]["Insert"];
+  const fields: VitalsInsert = {
+    measured_on: i.measuredOn,
+    illness: i.illness,
+  };
+  const optional: Partial<Record<keyof VitalsInsert, number | null>> = {
+    hrv_rmssd: i.hrvRmssd,
+    rhr: i.rhr,
+    recovery_pct: i.recoveryPct,
+    sleep_score: i.sleepScore,
+    sleep_total_min: i.sleepTotalMin,
+    deep_sleep_min: i.deepSleepMin,
+    steps: i.steps,
+    bp_systolic: i.bpSystolic,
+    bp_diastolic: i.bpDiastolic,
+  };
+  for (const [column, value] of Object.entries(optional)) {
+    if (value != null) {
+      (fields as Record<string, unknown>)[column] = value;
+    }
+  }
+
   const { error } = await serverDb()
     .from("vitals_daily")
-    .upsert(
-      {
-        measured_on: i.measuredOn,
-        hrv_rmssd: i.hrvRmssd,
-        rhr: i.rhr,
-        recovery_pct: i.recoveryPct,
-        sleep_score: i.sleepScore,
-        sleep_total_min: i.sleepTotalMin,
-        deep_sleep_min: i.deepSleepMin,
-        steps: i.steps,
-        bp_systolic: i.bpSystolic,
-        bp_diastolic: i.bpDiastolic,
-        illness: i.illness,
-      },
-      { onConflict: "measured_on" },
-    );
+    .upsert(fields, { onConflict: "measured_on" });
 
   if (error) return failed("Enregistrement refusé", error);
   revalidatePath("/");
@@ -348,4 +367,130 @@ export async function saveNutrition(raw: unknown): Promise<SaveResult> {
   if (error) return failed("Enregistrement refusé", error);
   revalidatePath("/");
   return { ok: true, message: "Nutrition enregistrée." };
+}
+
+// ─────────────────────────────────────────────────────────────
+// Récupération — sauna, spa, lumière rouge, percussion, mobilité
+//
+// Les heures sont saisies en HH:MM et recomposées en instants sur la date de
+// la séance : les règles du §4.2 mesurent des écarts, pas des heures murales.
+// ─────────────────────────────────────────────────────────────
+
+function instantOn(day: string, clock: string | null): string | null {
+  if (!clock) return null;
+  const local = new Date(`${day}T${clock}:00`);
+  return Number.isNaN(local.getTime()) ? null : local.toISOString();
+}
+
+export async function saveRecovery(raw: unknown): Promise<SaveResult> {
+  const parsed = recoverySchema.safeParse(raw);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const i = parsed.data;
+
+  const { error } = await serverDb()
+    .from("recovery_log")
+    .upsert(
+      {
+        performed_on: i.performedOn,
+        sauna_min: i.saunaMin,
+        sauna_temp_c: i.saunaTempC,
+        sauna_rounds: i.saunaRounds,
+        sauna_at: instantOn(i.performedOn, i.saunaAt),
+        spa_min: i.spaMin,
+        spa_temp_c: i.spaTempC,
+        spa_at: instantOn(i.performedOn, i.spaAt),
+        pbm_min: i.pbmMin,
+        pbm_target: i.pbmTarget,
+        pbm_distance_cm: i.pbmDistanceCm,
+        pbm_at: instantOn(i.performedOn, i.pbmAt),
+        hypervolt: i.hypervoltMin != null,
+        hypervolt_min: i.hypervoltMin,
+        hypervolt_at: instantOn(i.performedOn, i.hypervoltAt),
+        mobility_min: i.mobilityMin,
+        notes: i.notes,
+      },
+      { onConflict: "performed_on" },
+    );
+
+  if (error) return failed("Enregistrement refusé", error);
+
+  revalidatePath("/recuperation");
+  revalidatePath("/");
+  return { ok: true, message: "Séance de récupération enregistrée." };
+}
+
+/**
+ * Tension artérielle.
+ *
+ * On enregistre la **moyenne des deux dernières mesures**, pas les trois : la
+ * première est une réaction au brassard, pas une tension de repos. Les trois
+ * relevés partent en note, pour qu'on puisse toujours revenir au détail.
+ */
+export async function saveWellbeing(raw: unknown): Promise<SaveResult> {
+  const parsed = wellbeingSchema.safeParse(raw);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const i = parsed.data;
+  const score = who5Score(i);
+
+  // Les cinq réponses sont stockées avec le score : c'est la question qui
+  // baisse qui informe, pas la moyenne qui la dilue.
+  const { error } = await serverDb().from("wellbeing_entry").upsert(
+    {
+      measured_on: i.measuredOn,
+      who5_q1: i.q1,
+      who5_q2: i.q2,
+      who5_q3: i.q3,
+      who5_q4: i.q4,
+      who5_q5: i.q5,
+      who5_score: score,
+      notes: i.notes ?? null,
+    },
+    { onConflict: "measured_on" },
+  );
+  if (error) return failed("Enregistrement refusé", error);
+
+  for (const path of ["/", "/bilan", "/saisir"]) revalidatePath(path);
+  return {
+    ok: true,
+    message:
+      score < 52
+        ? `WHO-5 à ${score}/100 — sous le seuil OMS de bien-être faible (52). Si ça persiste deux semaines, ce n'est plus une donnée : parles-en à quelqu'un.`
+        : `WHO-5 à ${score}/100 enregistré.`,
+  };
+}
+
+export async function saveBloodPressure(raw: unknown): Promise<SaveResult> {
+  const parsed = bloodPressureSchema.safeParse(raw);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const i = parsed.data;
+  const { systolic, diastolic } = meanBloodPressure(i);
+
+  const detail =
+    [i.sys1 != null && i.dia1 != null ? `${i.sys1}/${i.dia1}` : null,
+     `${i.sys2}/${i.dia2}`,
+     `${i.sys3}/${i.dia3}`]
+      .filter(Boolean)
+      .join(" · ");
+
+  // `vitals_daily` est une table de saisie manuelle : elle prime sur l'import
+  // (voir lib/metrics/registry.ts). On n'écrit que les champs renseignés.
+  const fields: Record<string, unknown> = {
+    measured_on: i.measuredOn,
+    bp_systolic: systolic,
+    bp_diastolic: diastolic,
+  };
+  if (i.pulse != null) fields.rhr = i.pulse;
+
+  const { error } = await serverDb()
+    .from("vitals_daily")
+    // @ts-expect-error — objet construit dynamiquement, colonnes vérifiées ci-dessus
+    .upsert(fields, { onConflict: "measured_on" });
+
+  if (error) return failed("Enregistrement refusé", error);
+
+  for (const path of ["/", "/cardio", "/saisir"]) revalidatePath(path);
+  return {
+    ok: true,
+    message: `Tension ${systolic}/${diastolic} enregistrée — moyenne des deux dernières mesures (${detail}).`,
+  };
 }

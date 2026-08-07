@@ -25,6 +25,14 @@ export const ALERT_THRESHOLDS = {
 } as const;
 
 export interface AlertContext {
+  /**
+   * Mise en forme d'une masse selon la préférence d'affichage.
+   *
+   * Le moteur reste en SI et ne connaît aucune préférence : on lui passe la
+   * fonction. Sans elle, une alerte parlait en kilogrammes à qui avait choisi
+   * les livres — et le couloir s'affichait sans unité du tout.
+   */
+  formatMass?: (kg: number, withUnit?: boolean) => string;
   today: IsoDate;
 
   /** Ratio ADD/ABD par jambe, issu de tests isométriques **valides**. */
@@ -211,13 +219,18 @@ export function ruleWeightDrift(ctx: AlertContext): Alert | null {
   if (weight7dKg == null || weightTargetMinKg == null || weightTargetMaxKg == null)
     return null;
   if (weight7dKg >= weightTargetMinKg && weight7dKg <= weightTargetMaxKg) return null;
+  const mass =
+    ctx.formatMass ??
+    ((kg: number, withUnit = true) => `${fr(kg, 1)}${withUnit ? " kg" : ""}`);
   return alert(
     "WEIGHT_DRIFT",
     "info",
     ctx.today,
     "Poids hors couloir cible",
-    `Poids à ${fr(weight7dKg, 1)} kg. Couloir cible : ${fr(weightTargetMinKg, 1)}–` +
-      `${fr(weightTargetMaxKg, 1)}.`,
+    // L'unité une seule fois, à la fin du couloir : « 73,0 kg – 76,0 kg » se
+    // lit moins bien que « 73,0 – 76,0 kg ».
+    `Poids à ${mass(weight7dKg)}. Couloir cible : ${mass(weightTargetMinKg, false)} – ` +
+      `${mass(weightTargetMaxKg)}.`,
     weight7dKg,
     weight7dKg < weightTargetMinKg ? weightTargetMinKg : weightTargetMaxKg,
   );

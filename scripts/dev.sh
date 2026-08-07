@@ -57,39 +57,58 @@ fi
 # projet Supabase local qui démarre avec les ports par défaut réclamerait la
 # même base de données, et l'app se connecterait au mauvais schéma.
 DB_PORT=$(awk '/^\[db\]/{f=1} f && /^port = /{print $3; exit}' supabase/config.toml)
-BUSY=""
-for p in "$NEXT_PORT" "$API_PORT" "$DB_PORT" "$STUDIO_PORT" "$MAIL_PORT"; do
-  # Un conteneur déjà à nous n'est pas un conflit. `docker ps` place le nom
-  # avant les ports : on teste les deux séparément plutôt qu'en un seul motif.
-  if lsof -nP -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then
-    if ! docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null |
-      grep ":${p}->" | grep -q "_${PROJECT}\b"; then
-      owner=$(lsof -nP -iTCP:"$p" -sTCP:LISTEN | awk 'NR==2 {print $1" (pid "$2")"}')
-      BUSY="${BUSY}\n   port ${p} — ${owner}"
-    fi
-  fi
-done
 
-if [ -n "$BUSY" ]; then
-  # Cas le plus fréquent : un serveur de dev BaseLine oublié. On le reconnaît
-  # à son répertoire de travail, et on le dit plutôt que d'accuser un autre
-  # projet.
-  OURS=""
+scan_ports() {
+  BUSY=""
+  for p in "$NEXT_PORT" "$API_PORT" "$DB_PORT" "$STUDIO_PORT" "$MAIL_PORT"; do
+    # Un conteneur déjà à nous n'est pas un conflit. `docker ps` place le nom
+    # avant les ports : on teste les deux séparément plutôt qu'en un seul motif.
+    if lsof -nP -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then
+      if ! docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null |
+        grep ":${p}->" | grep -q "_${PROJECT}\b"; then
+        owner=$(lsof -nP -iTCP:"$p" -sTCP:LISTEN | awk 'NR==2 {print $1" (pid "$2")"}')
+        BUSY="${BUSY}\n   port ${p} — ${owner}"
+      fi
+    fi
+  done
+}
+
+# Un serveur de dev BaseLine oublié n'est pas un conflit : c'est le nôtre, dans
+# notre propre dossier. On le remplace sans demander — refuser ne protégeait
+# rien et obligeait à taper un `kill` à chaque relance. On le reconnaît à son
+# répertoire de travail, jamais au seul numéro de port.
+reclaim_next_port() {
+  local ours="" pid cwd
   for pid in $(lsof -nP -iTCP:"$NEXT_PORT" -sTCP:LISTEN -t 2>/dev/null); do
     cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | grep '^n' | cut -c2-)
-    [ "$cwd" = "$PWD" ] && OURS="$OURS $pid"
+    [ "$cwd" = "$PWD" ] && ours="$ours $pid"
+  done
+  [ -z "$ours" ] && return 0
+
+  echo "▶ Serveur BaseLine déjà sur le port ${NEXT_PORT} — je le remplace (pid${ours})."
+  # shellcheck disable=SC2086
+  kill $ours 2>/dev/null
+
+  for _ in $(seq 1 20); do
+    lsof -nP -iTCP:"$NEXT_PORT" -sTCP:LISTEN >/dev/null 2>&1 || return 0
+    sleep 0.5
   done
 
-  if [ -n "$OURS" ]; then
-    echo "✗ Un serveur de dev BaseLine tourne déjà sur le port ${NEXT_PORT}."
-    echo "  Ferme-le, ou récupère le port :"
-    echo
-    echo "      kill${OURS}"
-    echo
-    echo "  Puis relance. (Rien à voir avec Asteryx One ou Brunos.)"
-    exit 1
-  fi
+  # S'il résiste, on insiste plutôt que d'échouer.
+  # shellcheck disable=SC2086
+  kill -9 $ours 2>/dev/null
+  sleep 1
+}
 
+scan_ports
+if [ -n "$BUSY" ]; then
+  reclaim_next_port
+  # Réexaminer plutôt que de vider `BUSY` : un conflit sur un port Supabase
+  # doit survivre à la récupération du port de Next.
+  scan_ports
+fi
+
+if [ -n "$BUSY" ]; then
   echo "✗ Des ports de BaseLine sont déjà pris :"
   printf '%b\n' "$BUSY"
   echo

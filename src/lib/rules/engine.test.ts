@@ -279,7 +279,9 @@ describe("§4.2 règles d'alerte", () => {
   it("WEIGHT_DRIFT : tendance 7 j hors du couloir cible", () => {
     const [a] = evaluateAlerts({ ...CTX_QUIET, weight7dKg: 77.1 });
     expect(a.ruleId).toBe("WEIGHT_DRIFT");
-    expect(a.body).toBe("Poids à 77,1 kg. Couloir cible : 73,0–76,0.");
+    // L'unité figure une fois, à la fin du couloir — et suit la préférence
+    // d'affichage quand le contexte fournit un formateur.
+    expect(a.body).toBe("Poids à 77,1 kg. Couloir cible : 73,0 – 76,0 kg.");
   });
 
   it("PROTEIN_LOW : moyenne 7 j sous 1,6 g/kg", () => {

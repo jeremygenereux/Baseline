@@ -1,10 +1,16 @@
 import Link from "next/link";
 
 import { BodyMap } from "@/components/body/body-map";
+import { MeshSection, type MeshWithUrl } from "@/components/body/mesh-section";
 import { TrendChart } from "@/components/body/trend-chart";
 import { Card, CardHeader } from "@/components/ui/card";
+import { SystemShell } from "@/components/health/system-shell";
+import { loadSystem } from "@/lib/data/system";
+import { systemFor } from "@/lib/systems";
 import { loadBody } from "@/lib/data/body";
+import { SCAN_BUCKET, loadMeshes, loadProfile, signedUrl } from "@/lib/data/profile";
 import { fr } from "@/lib/rules/validity";
+import { fromSi, unitLabel } from "@/lib/unit-fields";
 
 export const dynamic = "force-dynamic";
 
@@ -31,18 +37,24 @@ function pct(value: number | null): string {
 
 export default async function Corps() {
   const today = new Date().toLocaleDateString("en-CA");
-  const body = await loadBody(today);
+  const [body, meshes, profile, system] = await Promise.all([
+    loadBody(today),
+    loadMeshes(),
+    loadProfile(),
+    loadSystem("corps", today),
+  ]);
 
-  return (
-    <main className="mx-auto w-full max-w-5xl flex-1 space-y-4 px-4 py-8 sm:px-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-display text-2xl tracking-tight">Corps</h1>
-        <p className="font-data text-xs text-[var(--text-mute)]">
-          {body.latestDay ? `dernier scan ${body.latestDay}` : "aucun scan"}
-          {body.scanCount > 0 ? ` · ${body.scanCount} au total` : ""}
-        </p>
-      </header>
+  // La base reste en kilogrammes ; seule la lecture suit la préférence.
+  const massUnit = unitLabel("mass", profile.units);
+  const showMass = (kg: number | null) =>
+    kg == null ? null : fromSi(kg, "mass", profile.units);
 
+  const meshesWithUrls: MeshWithUrl[] = await Promise.all(
+    meshes.map(async (m) => ({ ...m, url: await signedUrl(SCAN_BUCKET, m.storagePath) })),
+  );
+
+  const panneaux = (
+    <>
       {body.scanCount === 0 ? (
         <Card className="p-6">
           <p className="text-sm text-[var(--text-mute)]">
@@ -57,12 +69,19 @@ export default async function Corps() {
 
       {/* Moyennes 7 j — jamais la valeur brute par défaut (§3.2). */}
       <Card>
-        <CardHeader title="Composition" aside="moyennes 7 jours" />
+        <CardHeader
+          title="Composition"
+          aside={
+            body.latestDay
+              ? `moyennes 7 j · dernier scan ${body.latestDay}`
+              : "moyennes 7 jours"
+          }
+        />
         <div className="grid grid-cols-2 gap-px bg-[var(--border)] sm:grid-cols-3">
           {[
-            { label: "Poids", value: body.weight7d, unit: "kg" },
-            { label: "Masse maigre", value: body.leanMass7d, unit: "kg" },
-            { label: "Masse grasse", value: body.fatMass7d, unit: "kg" },
+            { label: "Poids", value: showMass(body.weight7d), unit: massUnit },
+            { label: "Masse maigre", value: showMass(body.leanMass7d), unit: massUnit },
+            { label: "Masse grasse", value: showMass(body.fatMass7d), unit: massUnit },
           ].map((m) => (
             <div key={m.label} className="bg-[var(--surface)] p-5">
               <p className="font-data text-[11px] tracking-[0.16em] text-[var(--text-mute)]">
@@ -80,11 +99,20 @@ export default async function Corps() {
             Voir la valeur brute du dernier scan
           </summary>
           <p className="font-data mt-2 text-xs text-[var(--text-faint)]">
-            {body.weightRaw == null ? "—" : `${fr(body.weightRaw, 2)} kg`}
+            {body.weightRaw == null
+              ? "—"
+              : `${fr(showMass(body.weightRaw)!, 2)} ${massUnit}`}
             {body.fatPctRaw == null ? "" : ` · ${fr(body.fatPctRaw, 1)} % de gras`}
             {" — valeur d'un seul jour, dominée par l'hydratation et le glycogène."}
           </p>
         </details>
+      </Card>
+
+      <Card>
+        <CardHeader title="Scan 3D" aside="ZOZO Fit · .obj" />
+        <div className="p-5">
+          <MeshSection meshes={meshesWithUrls} profileHeightCm={profile.heightCm} />
+        </div>
       </Card>
 
       <Card>
@@ -190,6 +218,13 @@ export default async function Corps() {
         La galerie de photos standardisées et le comparateur avant/après du §6.2 demandent
         du stockage de fichiers : reportés en v0.2, avec le comparateur de maillages ZOZO.
       </p>
-    </main>
+    </>
+  );
+
+  // Les panneaux propres au corps passent en `before` : ils répondent à la
+  // question du système. La liste complète des mesures — dont tout ce que la
+  // balance Withings rapporte — vient après, comme sur les trois autres écrans.
+  return (
+    <SystemShell system={systemFor("corps")!} snapshot={system} before={panneaux} />
   );
 }

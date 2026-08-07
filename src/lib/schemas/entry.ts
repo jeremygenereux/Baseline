@@ -211,17 +211,158 @@ export const circumferenceSchema = z
 export type CircumferenceInput = z.input<typeof circumferenceSchema>;
 
 // ─────────────────────────────────────────────────────────────
+// 9 — Récupération (sauna, spa, lumière rouge, percussion, mobilité)
+// ─────────────────────────────────────────────────────────────
+
+/** `HH:MM` ou vide. Les heures situent la séance dans la soirée (§4.2). */
+const clockTime = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || /^\d{2}:\d{2}$/.test(v), "Heure attendue HH:MM")
+  .transform((v) => (v === "" ? null : v))
+  .nullable();
+
+export const recoverySchema = z
+  .object({
+    performedOn: isoDate,
+    saunaAt: clockTime,
+    saunaMin: optionalNumber(z.number().int().min(1).max(180)),
+    saunaTempC: optionalNumber(z.number().min(30).max(120)),
+    saunaRounds: optionalNumber(z.number().int().min(1).max(10)),
+    spaAt: clockTime,
+    spaMin: optionalNumber(z.number().int().min(1).max(120)),
+    spaTempC: optionalNumber(z.number().min(20).max(45)),
+    pbmAt: clockTime,
+    pbmMin: optionalNumber(z.number().int().min(1).max(120)),
+    pbmTarget: z.string().trim().nullable(),
+    pbmDistanceCm: optionalNumber(z.number().int().min(5).max(200)),
+    hypervoltAt: clockTime,
+    hypervoltMin: optionalNumber(z.number().int().min(1).max(120)),
+    mobilityMin: optionalNumber(z.number().int().min(1).max(180)),
+    notes: z.string().trim().nullable(),
+  })
+  .refine(
+    (r) =>
+      r.saunaMin != null ||
+      r.spaMin != null ||
+      r.pbmMin != null ||
+      r.hypervoltMin != null ||
+      r.mobilityMin != null,
+    { message: "Au moins une modalité doit avoir une durée.", path: ["spaMin"] },
+  );
+export type RecoveryInput = z.input<typeof recoverySchema>;
+
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * Ce qui se saisit à la main, et ce qui n'a plus à l'être.
+ *
+ * `mesure` — ce qu'aucun appareil ne rapporte : les tests de terrain, le ruban
+ * de mesure, la soirée sauna, le rapport du laboratoire.
+ *
+ * `correction` — ce que l'import couvre désormais. Ces formulaires écrivent
+ * dans les tables de saisie, qui **priment** sur les données importées
+ * (`lib/metrics/registry.ts`). Ils servent à contredire un appareil, pas à
+ * tenir un journal quotidien — d'où leur relégation dans un repli.
+ */
+/**
+ * Tension artérielle.
+ *
+ * Trois mesures, parce que la première est presque toujours la plus haute —
+ * c'est la réaction au brassard lui-même. Seules les deux dernières comptent,
+ * et le schéma refuse d'enregistrer si elles manquent.
+ */
+export const bloodPressureSchema = z.object({
+  measuredOn: isoDate,
+  // La première mesure est facultative : elle sert de mise en route et
+  // n'entre pas dans la moyenne.
+  sys1: optionalNumber(z.number().int().min(60).max(260)),
+  dia1: optionalNumber(z.number().int().min(30).max(160)),
+  sys2: requiredNumber(z.number().int().min(60, "Systolique invalide").max(260, "Systolique invalide")),
+  dia2: requiredNumber(z.number().int().min(30, "Diastolique invalide").max(160, "Diastolique invalide")),
+  sys3: requiredNumber(z.number().int().min(60, "Systolique invalide").max(260, "Systolique invalide")),
+  dia3: requiredNumber(z.number().int().min(30, "Diastolique invalide").max(160, "Diastolique invalide")),
+  pulse: optionalNumber(z.number().int().min(30).max(200)),
+  arm: z.enum(["gauche", "droit"]),
+  notes: z.string().trim().nullable().optional(),
+});
+
+export type BloodPressureInput = z.infer<typeof bloodPressureSchema>;
+
+/** La moyenne des deux dernières mesures — jamais celle des trois. */
+export function meanBloodPressure(i: BloodPressureInput): {
+  systolic: number;
+  diastolic: number;
+} {
+  return {
+    systolic: Math.round((i.sys2 + i.sys3) / 2),
+    diastolic: Math.round((i.dia2 + i.dia3) / 2),
+  };
+}
+
+/**
+ * Bien-être mental — le WHO-5 de l'OMS, tel quel.
+ *
+ * Cinq questions sur les deux dernières semaines, échelle 0-5, score × 4 sur
+ * 100. On n'invente pas d'échelle maison : celle-ci a des seuils publiés
+ * (< 52 : bien-être faible) et vingt-cinq ans de validation. Les cinq
+ * réponses sont stockées, pas seulement le score — c'est la question qui
+ * baisse qui informe, pas la moyenne qui la dilue.
+ */
+export const WHO5_QUESTIONS = [
+  "Je me suis senti bien et de bonne humeur",
+  "Je me suis senti calme et tranquille",
+  "Je me suis senti plein d'énergie et vigoureux",
+  "Je me suis réveillé en me sentant frais et dispos",
+  "Ma vie quotidienne a été remplie de choses qui m'intéressent",
+] as const;
+
+export const WHO5_CHOICES = [
+  { value: 5, label: "Tout le temps" },
+  { value: 4, label: "La plupart du temps" },
+  { value: 3, label: "Plus de la moitié du temps" },
+  { value: 2, label: "Moins de la moitié du temps" },
+  { value: 1, label: "De temps en temps" },
+  { value: 0, label: "À aucun moment" },
+] as const;
+
+const who5Answer = z.number().int().min(0).max(5);
+
+export const wellbeingSchema = z.object({
+  measuredOn: isoDate,
+  q1: who5Answer,
+  q2: who5Answer,
+  q3: who5Answer,
+  q4: who5Answer,
+  q5: who5Answer,
+  notes: z.string().trim().nullable().optional(),
+});
+
+export type WellbeingInput = z.infer<typeof wellbeingSchema>;
+
+/** Score officiel : somme des cinq réponses × 4, de 0 à 100. */
+export function who5Score(i: Pick<WellbeingInput, "q1" | "q2" | "q3" | "q4" | "q5">): number {
+  return (i.q1 + i.q2 + i.q3 + i.q4 + i.q5) * 4;
+}
 
 export const ENTRY_FORMS = [
-  { key: "isometric", label: "Test isométrique", hint: "Voltra · pic, RFD, TTP" },
-  { key: "jump", label: "Saut CMJ", hint: "MyJumpLab · 3 essais" },
-  { key: "aerobic", label: "Test aérobie", hint: "Léger, 30-15, CPET" },
-  { key: "body-scan", label: "Scan corporel", hint: "Withings · segmentaire" },
-  { key: "circumference", label: "Circonférences", hint: "ZOZO Fit · 13 sites" },
-  { key: "vitals", label: "Vitaux du jour", hint: "VFC, FC repos, sommeil" },
-  { key: "nutrition", label: "Nutrition du jour", hint: "kcal et macros" },
-  { key: "session", label: "Séance", hint: "Modalité, durée, RPE" },
+  { key: "blood-pressure", label: "Tension artérielle", hint: "Tensiomètre · protocole guidé", group: "mesure" },
+  { key: "wellbeing", label: "Bien-être mental", hint: "WHO-5 · cinq questions", group: "mesure" },
+  { key: "isometric", label: "Test isométrique", hint: "Voltra · pic, RFD, TTP", group: "mesure" },
+  { key: "jump", label: "Saut CMJ", hint: "MyJumpLab · 3 essais", group: "mesure" },
+  { key: "aerobic", label: "Test aérobie", hint: "Léger, 30-15, CPET", group: "mesure" },
+  { key: "circumference", label: "Circonférences", hint: "ZOZO Fit · 13 sites", group: "mesure" },
+  { key: "recovery", label: "Récupération", hint: "Sauna, spa, lumière rouge", group: "mesure" },
+  { key: "blood", label: "Bilan sanguin", hint: "Marqueurs et plages du rapport", group: "mesure" },
+  { key: "cpet", label: "Épreuve d'effort", hint: "CPET · seuils, ventilation, FC", group: "mesure" },
+
+  { key: "body-scan", label: "Scan corporel", hint: "Corrige une pesée importée", group: "correction" },
+  { key: "vitals", label: "Vitaux du jour", hint: "Corrige VFC, FC repos, pas", group: "correction" },
+  { key: "nutrition", label: "Nutrition du jour", hint: "Corrige kcal et macros", group: "correction" },
+  { key: "session", label: "Séance", hint: "Une séance que la montre a manquée", group: "correction" },
 ] as const;
+
+export type EntryGroup = (typeof ENTRY_FORMS)[number]["group"];
 
 export type EntryFormKey = (typeof ENTRY_FORMS)[number]["key"];
 
