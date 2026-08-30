@@ -31,18 +31,24 @@ import { METRIC_BY_KEY, METRICS, type Metric } from "@/lib/health-import/catalog
  * `manuel` est en tête parce qu'une valeur tapée à la main est une décision :
  * elle corrige sciemment ce qu'un appareil a rapporté.
  */
-export type Origin = "manuel" | "withings" | "apple" | "derive";
+export type Origin = "manuel" | "withings" | "zozo" | "apple" | "derive";
 
 export const ORIGIN_RANK: Record<Origin, number> = {
   manuel: 0,
   withings: 1,
   apple: 2,
-  derive: 3,
+  // Le poids du CSV ZOZO est recopié dans l'app et son gras est une
+  // estimation visuelle : dernier recours quand rien d'autre n'existe ce
+  // jour-là. Ce que ZOZO apporte vraiment, ce sont les circonférences — et
+  // elles ont leur propre cascade dans `data/body.ts`.
+  zozo: 3,
+  derive: 4,
 };
 
 export const ORIGIN_LABEL: Record<Origin, string> = {
   manuel: "saisi à la main",
   withings: "Withings",
+  zozo: "ZOZO Fit",
   apple: "Apple Santé",
   derive: "calculé",
 };
@@ -55,6 +61,7 @@ export const TABLES = {
   sleep_night: { dateColumn: "night_on", shape: "wide" },
   body_scan: { dateColumn: "measured_at", shape: "wide" },
   wellbeing_entry: { dateColumn: "measured_on", shape: "wide" },
+  zozo_scan: { dateColumn: "measured_at", shape: "wide" },
 } as const;
 
 export type TableName = keyof typeof TABLES;
@@ -108,6 +115,7 @@ const OVERRIDES: MetricEntry[] = [
     sources: [
       { table: "body_scan", column: "weight_kg", origin: "manuel" },
       { table: "health_daily", metric: "body_mass", origin: "apple" },
+      { table: "zozo_scan", column: "weight_kg", origin: "zozo" },
     ],
   },
   {
@@ -116,6 +124,7 @@ const OVERRIDES: MetricEntry[] = [
     sources: [
       { table: "body_scan", column: "fat_pct", origin: "manuel" },
       { table: "health_daily", metric: "body_fat_pct", origin: "apple" },
+      { table: "zozo_scan", column: "body_fat_pct", origin: "zozo" },
     ],
   },
   {

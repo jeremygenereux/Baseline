@@ -19,6 +19,7 @@ const SITE_LABELS: Record<string, string> = {
   epaules: "Épaules",
   poitrine: "Poitrine",
   taille: "Taille",
+  taille_basse: "Taille basse",
   hanches: "Hanches",
   bras_g: "Bras G",
   bras_d: "Bras D",
@@ -28,6 +29,40 @@ const SITE_LABELS: Record<string, string> = {
   cuisse_d: "Cuisse D",
   mollet_g: "Mollet G",
   mollet_d: "Mollet D",
+  cheville_g: "Cheville G",
+  cheville_d: "Cheville D",
+};
+
+/**
+ * Où chaque site vit sur l'avatar, en fraction de la hauteur du maillage.
+ * Répartis gauche/droite pour que les étiquettes ne se marchent pas dessus.
+ */
+const SITE_ANNOTATIONS: Record<string, { frac: number; side: "left" | "right" }> = {
+  cou: { frac: 0.87, side: "left" },
+  epaules: { frac: 0.815, side: "right" },
+  poitrine: { frac: 0.73, side: "right" },
+  bras_g: { frac: 0.68, side: "left" },
+  bras_d: { frac: 0.675, side: "right" },
+  taille: { frac: 0.625, side: "right" },
+  taille_basse: { frac: 0.578, side: "right" },
+  avant_bras_g: { frac: 0.56, side: "left" },
+  avant_bras_d: { frac: 0.53, side: "right" },
+  hanches: { frac: 0.52, side: "left" },
+  cuisse_g: { frac: 0.44, side: "left" },
+  cuisse_d: { frac: 0.435, side: "right" },
+  mollet_g: { frac: 0.21, side: "left" },
+  mollet_d: { frac: 0.205, side: "right" },
+  cheville_g: { frac: 0.055, side: "left" },
+  cheville_d: { frac: 0.05, side: "right" },
+};
+
+/** Les circonférences qui habillent chaque segment de la carte Withings. */
+const SEGMENT_SITES: Record<string, string[]> = {
+  trunk: ["poitrine", "taille", "hanches"],
+  arm_l: ["bras_g", "avant_bras_g"],
+  arm_r: ["bras_d", "avant_bras_d"],
+  leg_l: ["cuisse_g", "mollet_g"],
+  leg_r: ["cuisse_d", "mollet_d"],
 };
 
 function pct(value: number | null): string {
@@ -52,6 +87,19 @@ export default async function Corps() {
   const meshesWithUrls: MeshWithUrl[] = await Promise.all(
     meshes.map(async (m) => ({ ...m, url: await signedUrl(SCAN_BUCKET, m.storagePath) })),
   );
+
+  // Les mensurations, prêtes pour l'avatar : la cascade de data/body.ts a
+  // déjà tranché entre le ruban et le scan — ici, on ne fait que placer.
+  const circBySite = new Map(body.circumferences.map((c) => [c.site, c]));
+  const meshMeasurements = body.circumferences
+    .filter((c) => SITE_ANNOTATIONS[c.site])
+    .map((c) => ({
+      label: SITE_LABELS[c.site] ?? c.site,
+      cm: c.latestCm,
+      frac: SITE_ANNOTATIONS[c.site].frac,
+      side: SITE_ANNOTATIONS[c.site].side,
+      source: c.source,
+    }));
 
   const panneaux = (
     <>
@@ -111,7 +159,11 @@ export default async function Corps() {
       <Card>
         <CardHeader title="Scan 3D" aside="ZOZO Fit · .obj" />
         <div className="p-5">
-          <MeshSection meshes={meshesWithUrls} profileHeightCm={profile.heightCm} />
+          <MeshSection
+            meshes={meshesWithUrls}
+            profileHeightCm={profile.heightCm}
+            measurements={meshMeasurements}
+          />
         </div>
       </Card>
 
@@ -128,6 +180,7 @@ export default async function Corps() {
                 <th className="px-5 py-3 font-normal">Segment</th>
                 <th className="px-5 py-3 text-right font-normal">Muscle</th>
                 <th className="px-5 py-3 text-right font-normal">Gras</th>
+                <th className="px-5 py-3 text-right font-normal">Circonférences</th>
                 <th className="px-5 py-3 text-right font-normal">Δ 30 j</th>
                 <th className="px-5 py-3 text-right font-normal">Δ 90 j</th>
               </tr>
@@ -141,6 +194,15 @@ export default async function Corps() {
                   </td>
                   <td className="font-data px-5 py-3 text-right text-[var(--text-mute)]">
                     {s.fatKg == null ? "—" : `${fr(s.fatKg, 2)}`}
+                  </td>
+                  {/* La masse vient de la Withings, le tour vient du ruban ou
+                      du scan ZOZO : le même membre, enfin sur la même ligne. */}
+                  <td className="font-data px-5 py-3 text-right text-[var(--text-mute)]">
+                    {(SEGMENT_SITES[s.key] ?? [])
+                      .map((site) => circBySite.get(site))
+                      .filter((c): c is NonNullable<typeof c> => c != null)
+                      .map((c) => `${fr(c.latestCm, 1)}`)
+                      .join(" · ") || "—"}
                   </td>
                   <td className="font-data px-5 py-3 text-right text-[var(--text-mute)]">
                     {pct(s.delta30Pct)}
@@ -198,7 +260,12 @@ export default async function Corps() {
                     c.previousCm == null ? null : c.latestCm - c.previousCm;
                   return (
                     <tr key={c.site} className="border-t border-[var(--border)]">
-                      <td className="py-3">{SITE_LABELS[c.site] ?? c.site}</td>
+                      <td className="py-3">
+                        {SITE_LABELS[c.site] ?? c.site}
+                        <span className="font-data ml-2 text-[10px] text-[var(--text-faint)]">
+                          {c.source === "manuel" ? "ruban" : "scan"} · {c.measuredOn}
+                        </span>
+                      </td>
                       <td className="font-data py-3 text-right">{fr(c.latestCm, 1)} cm</td>
                       <td className="font-data py-3 text-right text-[var(--text-mute)]">
                         {delta == null

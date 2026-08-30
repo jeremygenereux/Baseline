@@ -96,8 +96,14 @@ physique, qui se fait soi-même dans un terminal.
 temps réel (Bevel et la montre le font déjà). Deux visages :
 
 - **La consultation** — le rituel vit dans `/bilan`, plein écran façon Neko :
-  hebdo (revue module par module + WHO-5) et mensuel (les 4 tests guidés
-  d'abord, puis la revue). `rules/bilan.ts` compare période contre période
+  la scène « Sources » d'abord (dépôt d'export.zip lu sur la machine, sync
+  Withings, fraîcheur par app, orbe de progression indexée sur les octets
+  réellement lus — la mécanique d'import vit dans `use-apple-import.ts`,
+  partagée avec `/importer`), puis hebdo (revue module par module + WHO-5) ou
+  mensuel (les 4 tests guidés d'abord, puis la revue). Les scènes de module
+  affichent le scan ZOZO en 3D (canvas unique persistant — un canvas par scène
+  épuise les contextes WebGL), orbe sur la zone du système, silhouette SVG en
+  repli. `rules/bilan.ts` compare période contre période
   précédente avec **le sens du mieux déclaré à l'avance** — une FC qui baisse
   est un progrès, un poids ne se juge que contre son couloir, et sous 2 % on
   dit « stable ». « Terminer le bilan » inscrit `bilan_run` : c'est cette date
@@ -151,10 +157,13 @@ Les mesures brutes restent, repliées derrière « Voir les N mesures ».
 
 ### Une seule vérité par mesure
 
-**L'invariant :** `health_daily`, `sleep_night` et `health_workout` sont écrites
-par les machines et **jamais** par un humain. `vitals_daily`, `nutrition_daily`,
-`body_scan` et `circumference` sont écrites par un humain et **jamais** par une
-machine. Un import ne peut plus écraser une saisie parce qu'il n'écrit pas dans
+**L'invariant :** `health_daily`, `sleep_night`, `health_workout` et
+`zozo_scan` sont écrites par les machines et **jamais** par un humain.
+`vitals_daily`, `nutrition_daily`, `body_scan` et `circumference` sont écrites
+par un humain et **jamais** par une machine. Les circonférences ont leur
+cascade dans `data/body.ts` : le ruban manuel prime sur le CSV ZOZO à date
+égale, la « précédente » d'un delta vient toujours d'un jour antérieur — pas
+de l'autre source du même jour. Un import ne peut plus écraser une saisie parce qu'il n'écrit pas dans
 cette table — une serrure plutôt qu'une note sur la porte.
 
 `lib/metrics/registry.ts` déclare, pour chaque clé logique, une **liste

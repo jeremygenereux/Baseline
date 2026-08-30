@@ -219,3 +219,42 @@ export async function finishImport(input: FinishInput): Promise<{ ok: boolean; m
   }
   return { ok: true, message: "Import terminé." };
 }
+
+/**
+ * Écrit les scans ZOZO parsés côté client (SI, déjà convertis).
+ *
+ * `zozo_scan` est une table machine : l'upsert par horodatage rend l'import
+ * rejouable — redéposer le même CSV ne crée rien, il met à jour.
+ */
+export async function pushZozoScans(
+  scans: import("@/lib/health-import/zozo").ZozoScan[],
+): Promise<{ ok: boolean; message: string; written: number }> {
+  if (!Array.isArray(scans) || scans.length === 0) {
+    return { ok: false, message: "Aucun scan dans le fichier.", written: 0 };
+  }
+  if (scans.length > 500) {
+    return { ok: false, message: "Trop de scans d'un coup (max 500).", written: 0 };
+  }
+
+  const db = serverDb();
+  const rows = scans.map((s) => ({
+    measured_at: s.measuredAt,
+    height_cm: s.heightCm,
+    weight_kg: s.weightKg,
+    body_fat_pct: s.bodyFatPct,
+    bmi: s.bmi,
+    ...s.circumferencesCm,
+  }));
+
+  const { error } = await db
+    .from("zozo_scan")
+    .upsert(rows, { onConflict: "measured_at" });
+  if (error) return { ok: false, message: `Écriture des scans — ${error.message}`, written: 0 };
+
+  for (const path of ["/", "/corps", "/sante", "/bilan"]) revalidatePath(path);
+  return {
+    ok: true,
+    message: `${rows.length} scan${rows.length > 1 ? "s" : ""} ZOZO enregistré${rows.length > 1 ? "s" : ""}.`,
+    written: rows.length,
+  };
+}

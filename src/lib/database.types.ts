@@ -1698,6 +1698,81 @@ export type Database = {
         }
         Relationships: []
       }
+      zozo_scan: {
+        Row: {
+          ankle_l_cm: number | null
+          ankle_r_cm: number | null
+          bmi: number | null
+          body_fat_pct: number | null
+          calf_l_cm: number | null
+          calf_r_cm: number | null
+          chest_cm: number | null
+          created_at: string
+          forearm_l_cm: number | null
+          forearm_r_cm: number | null
+          height_cm: number | null
+          hips_cm: number | null
+          lower_waist_cm: number | null
+          measured_at: string
+          neck_cm: number | null
+          shoulders_cm: number | null
+          thigh_l_cm: number | null
+          thigh_r_cm: number | null
+          upper_arm_l_cm: number | null
+          upper_arm_r_cm: number | null
+          upper_waist_cm: number | null
+          weight_kg: number | null
+        }
+        Insert: {
+          ankle_l_cm?: number | null
+          ankle_r_cm?: number | null
+          bmi?: number | null
+          body_fat_pct?: number | null
+          calf_l_cm?: number | null
+          calf_r_cm?: number | null
+          chest_cm?: number | null
+          created_at?: string
+          forearm_l_cm?: number | null
+          forearm_r_cm?: number | null
+          height_cm?: number | null
+          hips_cm?: number | null
+          lower_waist_cm?: number | null
+          measured_at: string
+          neck_cm?: number | null
+          shoulders_cm?: number | null
+          thigh_l_cm?: number | null
+          thigh_r_cm?: number | null
+          upper_arm_l_cm?: number | null
+          upper_arm_r_cm?: number | null
+          upper_waist_cm?: number | null
+          weight_kg?: number | null
+        }
+        Update: {
+          ankle_l_cm?: number | null
+          ankle_r_cm?: number | null
+          bmi?: number | null
+          body_fat_pct?: number | null
+          calf_l_cm?: number | null
+          calf_r_cm?: number | null
+          chest_cm?: number | null
+          created_at?: string
+          forearm_l_cm?: number | null
+          forearm_r_cm?: number | null
+          height_cm?: number | null
+          hips_cm?: number | null
+          lower_waist_cm?: number | null
+          measured_at?: string
+          neck_cm?: number | null
+          shoulders_cm?: number | null
+          thigh_l_cm?: number | null
+          thigh_r_cm?: number | null
+          upper_arm_l_cm?: number | null
+          upper_arm_r_cm?: number | null
+          upper_waist_cm?: number | null
+          weight_kg?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       v_body_scan_7d: {

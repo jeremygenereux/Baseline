@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function BilanHebdo() {
   const today = new Date().toLocaleDateString("en-CA");
-  const { modules, wrapped, who5Done, tests, meshUrl } = await loadBilanFlow("hebdo", today);
+  const { modules, wrapped, who5Done, tests, meshUrl, sources } = await loadBilanFlow("hebdo", today);
 
   return (
     <BilanFlow
@@ -20,6 +20,7 @@ export default async function BilanHebdo() {
       who5Done={who5Done}
       tests={tests}
       meshUrl={meshUrl}
+      sources={sources}
       onComplete={completeBilan.bind(null, "hebdo")}
     />
   );

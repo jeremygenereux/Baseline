@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Silhouette } from "@/components/bilan/silhouette";
+import { SourcesScene } from "@/components/bilan/sources-scene";
 
 // Le corps 3D embarque three.js : chargé seulement quand une scène de module
 // s'affiche, et jamais rendu côté serveur.
@@ -15,7 +16,7 @@ const BodyFocus = dynamic(
 );
 import { formatMinutes } from "@/lib/series";
 import { fr } from "@/lib/rules/validity";
-import type { FlowTest } from "@/lib/data/bilan-flow";
+import type { FlowTest, SourceFreshness } from "@/lib/data/bilan-flow";
 import type {
   MetricVerdict,
   ModuleResult,
@@ -103,6 +104,7 @@ export function BilanFlow({
   who5Done,
   tests,
   meshUrl,
+  sources,
   onComplete,
 }: {
   period: Period;
@@ -112,6 +114,8 @@ export function BilanFlow({
   tests: FlowTest[];
   /** Le dernier scan ZOZO signé — remplace la silhouette quand il existe. */
   meshUrl?: string | null;
+  /** La fraîcheur des sources — la scène « Sources » s'en nourrit. */
+  sources?: SourceFreshness[];
   /** Action serveur appelée à « Terminer le bilan » — c'est elle qui inscrit
       la date dont l'accueil se sert pour dire « dû depuis N jours ». */
   onComplete?: () => Promise<void>;
@@ -141,6 +145,20 @@ export function BilanFlow({
           <IntroScene period={period} wrapped={wrapped} tests={tests} who5Done={who5Done} />
         ),
       },
+      // Le bilan commence par mettre les données à jour : ce que la scène
+      // Sources écrit, les modules le lisent — router.refresh() recharge les
+      // props serveur sans perdre la position dans le parcours.
+      ...(sources && sources.length > 0
+        ? [
+            {
+              id: "sources",
+              label: "Les sources",
+              beats: 1,
+              tone: "base" as const,
+              render: () => <SourcesScene sources={sources} today={wrapped.to} />,
+            },
+          ]
+        : []),
       ...(period === "mensuel"
         ? [
             {
@@ -186,7 +204,7 @@ export function BilanFlow({
         ),
       },
     ],
-    [period, modules, wrapped, tests, who5Done, wrappedBeats, meshUrl],
+    [period, modules, wrapped, tests, who5Done, wrappedBeats, meshUrl, sources],
   );
 
   const scene = scenes[pos.scene];
@@ -248,7 +266,7 @@ export function BilanFlow({
       <div className="bilan-dust" />
 
       {/* Le rail : où l'on en est, et la sortie. */}
-      <header className="relative mx-auto w-full max-w-3xl px-6 pt-6">
+      <header className="relative mx-auto w-full max-w-6xl px-6 pt-6 sm:px-10">
         <div className="flex items-center justify-between gap-4">
           <p className="font-data text-[11px] tracking-[0.22em] text-[var(--text-faint)] uppercase">
             Baseline · bilan {period === "hebdo" ? "hebdomadaire" : "mensuel"}
@@ -276,8 +294,8 @@ export function BilanFlow({
       {/* Le corps, persistant à travers les scènes de module. */}
       {meshUrl && currentModule ? (
         <div
-          className="pointer-events-none absolute top-24 bottom-24 z-10 hidden w-56 items-center lg:flex"
-          style={{ right: "max(1.5rem, calc(50% - 24rem + 1.5rem))" }}
+          className="pointer-events-none absolute top-24 bottom-24 z-10 hidden w-80 items-center lg:flex"
+          style={{ right: "max(2.5rem, calc(50% - 36rem + 2.5rem))" }}
         >
           <BodyFocus
             url={meshUrl}
@@ -291,13 +309,13 @@ export function BilanFlow({
       {/* La scène. La clé rejoue la cascade à chaque scène — pas à chaque
           temps : ce qui est déjà révélé reste en place. */}
       <div className="relative flex-1 overflow-y-auto">
-        <div key={scene.id} className="mx-auto w-full max-w-3xl px-6 py-10">
+        <div key={scene.id} className="mx-auto w-full max-w-6xl px-6 py-10 sm:px-10">
           {scene.render(pos.beat)}
         </div>
       </div>
 
       {/* La rampe : avancer, revenir, sauter. */}
-      <footer className="relative mx-auto w-full max-w-3xl px-6 pb-8">
+      <footer className="relative mx-auto w-full max-w-6xl px-6 pb-8 sm:px-10">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -523,7 +541,7 @@ function ModuleScene({
             <p className="text-base leading-relaxed text-[var(--text-mute)]">{mod.headline}</p>
           </Rise>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {mod.verdicts.map((v, i) => (
               <Rise key={v.key} order={i + 2}>
                 <VerdictCard v={v} />
@@ -537,7 +555,7 @@ function ModuleScene({
             colonnes — le spectacle ne pousse jamais les chiffres dehors. */}
         {/* L'espace du corps : le canvas persistant flotte à cette place —
             le réserver ici évite que les cartes passent dessous. */}
-        <div className="hidden w-56 shrink-0 lg:block" aria-hidden>
+        <div className="hidden w-80 shrink-0 lg:block" aria-hidden>
           {!meshUrl ? (
             <Rise order={1}>
               <Silhouette module={mod.key} color={color} className="h-auto w-full" />

@@ -147,6 +147,7 @@ describe("regroupement des lectures", () => {
       "health_daily",
       "sleep_night",
       "vitals_daily",
+      "zozo_scan",
     ]);
     expect(byTable.get("health_daily")).toHaveLength(2);
   });

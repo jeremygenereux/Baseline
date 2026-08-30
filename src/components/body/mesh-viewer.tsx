@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useLoader, useThree } from "@react-three/fiber";
-import { Grid, OrbitControls } from "@react-three/drei";
+import { Grid, Html, OrbitControls } from "@react-three/drei";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import * as THREE from "three";
 
@@ -16,6 +16,91 @@ import * as THREE from "three";
  */
 
 type Shading = "matte" | "wire" | "normals";
+
+/**
+ * Une mensuration à afficher sur l'avatar.
+ *
+ * `frac` situe le site en fraction de la hauteur mesurée du maillage — les
+ * étiquettes suivent le scan, pas une constante en mètres. Les valeurs
+ * viennent de la cascade de `data/body.ts` (ruban manuel d'abord, ZOZO
+ * ensuite) ; la provenance s'affiche en toutes lettres.
+ */
+export interface MeshMeasurement {
+  label: string;
+  cm: number;
+  frac: number;
+  side: "left" | "right";
+  source: "manuel" | "zozo";
+}
+
+function MeasurementLabels({
+  measurements,
+  heightM,
+}: {
+  measurements: MeshMeasurement[];
+  heightM: number;
+}) {
+  return (
+    <>
+      {measurements.map((m) => (
+        <Html
+          key={m.label}
+          position={[m.side === "left" ? -0.52 : 0.52, m.frac * heightM, 0]}
+          center
+          zIndexRange={[10, 0]}
+          style={{ pointerEvents: "none", whiteSpace: "nowrap" }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              flexDirection: m.side === "left" ? "row" : "row-reverse",
+              gap: "6px",
+              transform: m.side === "left" ? "translateX(-50%)" : "translateX(50%)",
+            }}
+          >
+            <div style={{ textAlign: m.side === "left" ? "right" : "left" }}>
+              <p
+                className="font-data"
+                style={{ fontSize: "11px", lineHeight: 1.1, color: "var(--text)" }}
+              >
+                {m.cm.toFixed(1).replace(".", ",")}
+                <span style={{ color: "var(--text-faint)", fontSize: "9px" }}> cm</span>
+              </p>
+              <p style={{ fontSize: "9px", color: "var(--text-mute)", lineHeight: 1.2 }}>
+                {m.label}
+                <span style={{ color: "var(--text-faint)" }}>
+                  {" "}
+                  · {m.source === "manuel" ? "ruban" : "scan"}
+                </span>
+              </p>
+            </div>
+            {/* Le trait de rappel, vers le corps. */}
+            <span
+              aria-hidden
+              style={{
+                display: "block",
+                width: "34px",
+                height: "1px",
+                background: "var(--border-hi)",
+              }}
+            />
+            <span
+              aria-hidden
+              style={{
+                display: "block",
+                width: "3px",
+                height: "3px",
+                borderRadius: "999px",
+                background: "var(--primary-dim)",
+              }}
+            />
+          </div>
+        </Html>
+      ))}
+    </>
+  );
+}
 
 function Mesh({
   url,
@@ -112,11 +197,13 @@ function Scene({
   shading,
   onMeasured,
   heightM,
+  measurements,
 }: {
   url: string;
   shading: Shading;
   onMeasured: (h: number) => void;
   heightM: number | null;
+  measurements: MeshMeasurement[];
 }) {
   const ref = useRef<THREE.Group>(null);
 
@@ -132,6 +219,9 @@ function Scene({
           <Mesh url={url} shading={shading} onMeasured={onMeasured} />
         </Suspense>
         {heightM ? <HeightRuler heightM={heightM} /> : null}
+        {heightM && measurements.length > 0 ? (
+          <MeasurementLabels measurements={measurements} heightM={heightM} />
+        ) : null}
       </group>
 
       <Grid
@@ -166,18 +256,35 @@ export function MeshViewer({
   url,
   expectedHeightM,
   vertexCount,
+  measurements = [],
 }: {
   url: string;
   expectedHeightM: number | null;
   vertexCount: number | null;
+  measurements?: MeshMeasurement[];
 }) {
   const [shading, setShading] = useState<Shading>("matte");
   const [heightM, setHeightM] = useState<number | null>(expectedHeightM);
+  const [showMeasures, setShowMeasures] = useState(true);
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
+          {measurements.length > 0 ? (
+            <button
+              type="button"
+              aria-pressed={showMeasures}
+              onClick={() => setShowMeasures((v) => !v)}
+              className={`rounded-lg border px-3 py-1.5 text-xs transition-colors duration-[120ms] ${
+                showMeasures
+                  ? "border-[var(--primary-dim)] bg-[var(--primary-dim)]/15 text-[var(--primary)]"
+                  : "border-[var(--border)] bg-[var(--surface-hi)] text-[var(--text-mute)] hover:border-[var(--border-hi)] hover:text-[var(--text)]"
+              }`}
+            >
+              Mesures
+            </button>
+          ) : null}
           {SHADINGS.map((s) => (
             <button
               key={s.value}
@@ -211,6 +318,7 @@ export function MeshViewer({
             shading={shading}
             onMeasured={setHeightM}
             heightM={heightM}
+            measurements={showMeasures ? measurements : []}
           />
         </Canvas>
       </div>

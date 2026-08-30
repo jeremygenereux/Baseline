@@ -109,37 +109,126 @@ Le détail à voler : **Vitals compare chaque nuit à ta propre plage normale**,
 pas à une norme de population. C'est le principe de BaseLine, appliqué au
 sommeil.
 
-## 5. Architecture cible
+## 5. Réorientation — le test comme objet de première classe
 
-Les écrans à venir, par ordre de valeur :
+*Ajouté le 6 août 2026, relecture PO après la v0.3.*
 
-**Biologie** — bilans sanguins téléversés en PDF, extraction des marqueurs,
-plages de référence, indicateur d'écart façon rapport de labo (§7.1), et
-pondération par fraîcheur. C'est la section qui manque le plus : le §7.1 dit
-que la référence visuelle de l'app, ce sont les rapports du CPET de l'UdeS et
-de l'Hôpital Sainte-Croix — autant afficher les vrais.
+### Le diagnostic
 
-**Sleep Lab** — stades, régularité, comparaison à ma propre plage. Alimenté par
-export Apple Santé.
+La v0.3 a posé les deux visages (la consultation, l'atlas) et le spectacle du
+bilan. Mais un écart demeure avec le besoin initial — un health OS où l'on
+**fait des tests** à la Neko : le test n'est pas encore un objet de première
+classe. Ses symptômes :
 
-**Trajectoire** — projection des tendances poids, composition, force, VO₂max, et
-ce qu'elles impliquent à 3, 6 et 12 mois.
+- Les résultats de tests sont dilués dans les systèmes : l'IMTP vit quelque
+  part dans Entraînement, la tension quelque part dans Cardio. **Aucune fiche
+  ne raconte un test** — dernier résultat, historique, protocole, cadence,
+  bouton refaire. Neko, c'est d'abord ça.
+- « Saisir » est une entrée de premier niveau alors que c'est un outil. Dans
+  un health OS on ne « saisit » pas : on **passe un test** ou on **connecte
+  une source**. La correction de valeur importée est un geste rare.
+- Les cadences sont codées en dur (`hebdomadaire`, `mensuel`…) alors que le
+  besoin est « le temps que *je* règle pour *mes* tests ».
+- Le Dossier est orphelin : biologie et CPET sont en réalité des **résultats
+  de tests de laboratoire** — des fiches de test à cadence annuelle, pas une
+  section à part.
 
-**Récupération** — sauna, spa, photobiomodulation, percussion. Le trou actuel.
+### La cible
 
-**Peau** — séries photographiques standardisées, cartographie des grains de
-beauté, détection de changement d'une session à l'autre. À terme, modèles
-propres. C'est le module le plus ambitieux et le plus utile.
+Trois objets, et rien d'autre au premier niveau :
 
-**Onboarding** — un parcours d'entrée qui explique ce que fait l'app, connecte
-les sources, et pose les repères physiologiques. Priorité haute : c'est le seul
-endroit où l'app se présente.
+| Objet | Question | Écran |
+|---|---|---|
+| **Le bilan** | quand est mon prochain rendez-vous, et que dit-il ? | `/bilan` — inchangé |
+| **Les tests** | que sais-je mesurer, à quelle cadence, et où en est chacun ? | `/tests` — à construire |
+| **L'atlas** | comment vont mes systèmes entre deux bilans ? | `/sante` — inchangé |
 
-**Import unifié** — un point d'entrée unique pour les exports des douze apps,
-avec détection de format et prévisualisation, sur le modèle de l'import CSV
-hockey déjà construit.
+`/tests` est la bibliothèque : chaque test a sa **fiche** — protocole, cadence
+réglable, historique de résultats avec tendance, validité, provenance, bouton
+« refaire ». Le bilan devient une *séquence de fiches dues* ; l'atlas reste la
+lecture continue. La saisie de correction descend dans `⌘K` et Profil.
 
-## 6. Direction visuelle
+## 6. Les tests à venir — fabriqués maison
+
+L'ambition long terme : remplacer un à un les outils tiers par nos propres
+protocoles de mesure, caméra et capteurs en tête. La règle de fabrication est
+la même pour tous :
+
+> **Capture → analyse → mesure candidate → confirmation humaine → table de
+> saisie.** La machine propose, l'humain confirme — l'invariant
+> machine/humain tient : un pipeline maison écrit dans les tables de saisie,
+> comme le pont Voltra.
+
+Et la règle de bascule : **un outil maison ne remplace l'outil de référence
+qu'après validation en parallèle** — N sessions où l'on mesure avec les deux,
+l'erreur moyenne affichée, la bascule quand elle est sous le seuil déclaré à
+l'avance. BaseLine s'applique sa propre méthode.
+
+### Par la caméra (pose estimation, navigateur — MediaPipe/wasm)
+
+| Test | Remplace | Comment | Bascule quand |
+|---|---|---|---|
+| **Saut vertical** | MyJumpLab | vidéo 240 ips, temps de vol par détection du contact des pieds ; h = g·t²/8 | erreur < 1 cm sur 10 sessions parallèles |
+| **Mobilité / ROM** | — | squat profond, flexion avant, épaule : angles articulaires sur vidéo guidée | n/a (pas de référence — protocole figé dès le départ) |
+| **Posture** | — | photo face + profil standardisées : tête avancée, épaules, bassin | n/a |
+| **Équilibre unipodal** | — | durée + amplitude d'oscillation, yeux ouverts/fermés | n/a |
+| **Vitesse de barre (VBT)** | — | suivi de barre sur vidéo, profil charge-vitesse — complément du Voltra | comparé au mode isocinétique Voltra |
+| **Sprint court / agilité** | — | franchissement de deux repères au sol, chrono par CV | n/a |
+
+### Par le rig photo (trépied, positions marquées, éclairage constant)
+
+| Test | Remplace | Comment |
+|---|---|---|
+| **Photos de progrès** | Progress Pics | protocole de pose guidé, contrôle qualité d'éclairage à la capture — la galerie §6.2 enfin |
+| **Peau** | — | mêmes photos + macro : cartographie des grains de beauté, appariement entre sessions, alerte sur changement de taille/couleur/bord. **Jamais un diagnostic** — une alerte dit « montre ça à un dermatologue », rien d'autre |
+| **Mensurations 3D** | ZOZO Fit | deux voies à évaluer : photogrammétrie locale (COLMAP, lourd, offline) ou modèle paramétrique ajusté sur silhouettes (SMPL — plus stable pour des circonférences). Sortie `.obj` aux mètres (le garde-fou des 5 % existe), **circonférences extraites du maillage par plans de coupe** — déterministe, donc testable | 
+| **Posture 3D** | — | sous-produit du scan : asymétries d'épaules/bassin mesurées sur le maillage |
+
+Bascule ZOZO : 5 scans parallèles, écart moyen par site < 1 cm.
+
+### Sans caméra
+
+| Test | Comment | Garde-fou |
+|---|---|---|
+| **Temps de réaction** | simple/choix, à l'écran — trivial et validé | cadence trimestrielle, effet d'apprentissage nommé à l'écran |
+| **Cognitif (Stroop, n-back)** | à l'écran | idem — les scores montent par entraînement au test, pas par santé |
+| **Profil force-vitesse** | modes isocinétiques du Voltra, déjà dans la liste blanche CLI | protocole guidé comme l'isométrique |
+| **Grip** | Voltra, poignée | idem |
+
+### L'infrastructure commune
+
+- **Capture guidée dans le navigateur** (getUserMedia + cadrage superposé +
+  contrôle qualité : lumière, distance, cadence) — un composant, tous les
+  tests CV l'utilisent.
+- **Analyse locale.** Pose estimation en wasm dans la page ; la
+  photogrammétrie, trop lourde, passe par un **CLI compagnon local** derrière
+  un pont à liste blanche, sur le modèle exact du pont Voltra.
+- **Rien ne part dans un nuage.** Les vidéos et photos restent sur la
+  machine ; seule la mesure confirmée est écrite.
+- **iOS/watchOS plus tard** : capture native 240 ips, LiDAR/TrueDepth pour le
+  scan, HealthKit en direct — quand le besoin de l'export.zip disparaîtra.
+
+## 7. Roadmap
+
+| Version | Nom | Contenu | Sortie quand |
+|---|---|---|---|
+| **v0.4** | Le protocole | `/tests` (bibliothèque + fiches + cadences réglables), nav resserrée (Bilan · Tests · Santé · Profil), MyJumpLab CSV, module sauna/spa (le trou du §3) | les 4 tests actuels ont leur fiche et leur cadence réglée |
+| **v0.5** | L'œil | socle capture+pose ; **saut vertical maison** en validation parallèle contre MyJumpLab ; temps de réaction ; équilibre | l'erreur du saut est mesurée et affichée |
+| **v0.6** | Le rig | protocole photo standardisé, photos de progrès, posture ; **peau v1** (cartographie + diff entre sessions) | deux sessions de rig comparées |
+| **v0.7** | La forme | mensurations 3D maison, validation contre ZOZO, circonférences extraites du maillage | 5 scans parallèles sous 1 cm d'écart moyen |
+| **v0.8** | Compagnon | app iOS/watchOS de capture, HealthKit direct | l'export.zip devient optionnel |
+
+### La pratique git qui va avec
+
+À partir de v0.4 : `main` reste toujours livrable ; **une branche par
+expérience risquée** (`exp/jump-cv`, `exp/scan-smpl`), fusionnée seulement
+quand la validation parallèle est concluante — sinon la branche meurt et le
+constat va dans ce document. L'incrémental sûr se commit directement sur
+`main`, souvent et petit ; un tag par version (`v0.4.0`…). Les expériences CV
+produisent des artefacts lourds (vidéos d'essai, maillages) : ils vivent hors
+dépôt, seuls les scripts et les mesures de validation sont versionnés.
+
+## 8. Direction visuelle
 
 Le §7 tient toujours : **instrument de laboratoire, pas application de
 fitness.** À y ajouter, une exigence de raffinement à la Apple — minimalisme
@@ -150,7 +239,7 @@ Le sérieux vient de la retenue : peu de couleurs, peu d'animations, beaucoup de
 blanc tournant, et des chiffres qui respirent. Chaque élément qui brille doit
 avoir mérité de briller.
 
-## 7. Principes non négociables
+## 9. Principes non négociables
 
 Ils viennent du MVP et ne changent pas :
 

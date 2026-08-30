@@ -29,9 +29,11 @@ export interface MeshWithUrl extends MeshRecord {
 export function MeshSection({
   meshes,
   profileHeightCm,
+  measurements = [],
 }: {
   meshes: MeshWithUrl[];
   profileHeightCm: number | null;
+  measurements?: import("@/components/body/mesh-viewer").MeshMeasurement[];
 }) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(meshes[0]?.id ?? null);
@@ -76,6 +78,7 @@ export function MeshSection({
           url={selected.url}
           expectedHeightM={selected.heightM}
           vertexCount={selected.vertexCount}
+          measurements={measurements}
         />
       ) : (
         <div className="flex h-[220px] items-center justify-center rounded-lg border border-dashed border-[var(--border)] px-6 text-center text-sm text-[var(--text-faint)]">
